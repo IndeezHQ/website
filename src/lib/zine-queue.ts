@@ -25,8 +25,6 @@ export type QueuePage =
   | { ok: true; articles: QueueArticle[]; nextCursor: string | null }
   | { ok: false; reason: "unconfigured" | "not_ready" | "failed" };
 
-export type ZineCounts = Record<ArticleStatus, number> | null;
-
 /**
  * One page of the newsroom.
  *
@@ -79,31 +77,6 @@ export async function getQueue(options: {
       : null;
 
   return { ok: true, articles, nextCursor };
-}
-
-/**
- * Exact counts per status, for the tab labels.
- *
- * Not derived from the page above: that is capped at 50 rows, so counting it
- * would quietly report "50" forever and the number would look real.
- */
-export async function getZineCounts(): Promise<ZineCounts> {
-  if (!isConfigured()) return null;
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc(RPC.appStats);
-  if (error) return null;
-
-  const zine = (data as { zine?: Record<string, unknown> } | null)?.zine;
-  if (!zine) return null;
-
-  const count = (v: unknown) => (typeof v === "number" && v >= 0 ? v : 0);
-  return {
-    pending: count(zine.pending),
-    approved: count(zine.approved),
-    featured: count(zine.featured),
-    hidden: count(zine.hidden),
-  };
 }
 
 /**

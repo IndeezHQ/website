@@ -21,7 +21,7 @@ const EMPTY: Record<string, { title: string; body: string }> = {
   },
   not_ready: {
     title: "Waiting on the backend",
-    body: "The source RPCs are written but not applied to the database yet. This page fills in on its own once they are.",
+    body: "The source functions could not be found. They may have been renamed or rolled back.",
   },
   failed: {
     title: "Could not load the sources",

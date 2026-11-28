@@ -2,7 +2,8 @@ import Link from "next/link";
 
 import { ArticleRow } from "./article-row";
 
-import { getQueue, getZineCounts } from "@/lib/zine-queue";
+import { getAppStats } from "@/lib/app-stats";
+import { getQueue } from "@/lib/zine-queue";
 import type { ArticleStatus } from "@/lib/zine";
 
 /**
@@ -44,7 +45,7 @@ const EMPTY: Record<string, { title: string; body: string }> = {
   },
   not_ready: {
     title: "Waiting on the backend",
-    body: "The zine RPCs are written but not applied to the database yet. This page fills in on its own once they are.",
+    body: "The zine functions could not be found. They may have been renamed or rolled back.",
   },
   failed: {
     title: "Could not load the newsroom",
@@ -56,13 +57,13 @@ export default async function NewsroomPage({ searchParams }: Props) {
   const params = await searchParams;
   const tab = TABS.find((t) => t.key === params.status) ?? TABS[0];
 
-  const [page, counts] = await Promise.all([
+  const [page, stats] = await Promise.all([
     getQueue({
       statuses: tab.statuses,
       sourceType: null,
       cursor: params.cursor ?? null,
     }),
-    getZineCounts(),
+    getAppStats(),
   ]);
 
   return (
@@ -95,8 +96,8 @@ export default async function NewsroomPage({ searchParams }: Props) {
           const active = item.key === tab.key;
           // A tab over two statuses shows their sum, which is the number a
           // person would get by counting what is in the app.
-          const count = counts
-            ? item.statuses.reduce((n, s) => n + counts[s], 0)
+          const count = stats
+            ? item.statuses.reduce((n, s) => n + stats.zine[s], 0)
             : undefined;
           return (
             <Link
