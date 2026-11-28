@@ -124,16 +124,35 @@ const SOURCES = [
   },
 ];
 
+/*
+ * The browser calls this from localhost:3000, which is a different origin,
+ * and supabase-js sends apikey and authorization headers. That makes every
+ * request a preflighted one, so without an OPTIONS handler the browser
+ * refuses before it ever sends the real call and the page says only
+ * "Failed to fetch". curl does not preflight, which is why this was
+ * invisible until someone opened it in a browser.
+ */
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "access-control-allow-headers":
+    "authorization, apikey, content-type, x-client-info, accept, accept-profile, content-profile, prefer, range",
+  "access-control-expose-headers": "content-range",
+  "access-control-max-age": "86400",
+};
+
 const json = (res, code, body) => {
-  res.writeHead(code, {
-    "content-type": "application/json",
-    "access-control-allow-origin": "*",
-  });
+  res.writeHead(code, { "content-type": "application/json", ...CORS });
   res.end(JSON.stringify(body));
 };
 
 createServer((req, res) => {
   const url = new URL(req.url, "http://x");
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, CORS);
+    return res.end();
+  }
 
   if (url.pathname === "/rest/v1/rpc/is_staff") return json(res, 200, true);
   if (url.pathname === "/rest/v1/rpc/zine_list_queue") {
