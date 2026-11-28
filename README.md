@@ -309,8 +309,16 @@ node scripts/zine-stub.mjs
 ```
 
 ```bash
-NEXT_PUBLIC_SUPABASE_URL=http://localhost:54400 NEXT_PUBLIC_SUPABASE_ANON_KEY=stub-key npm run dev
+ZINE_STUB_URL=http://localhost:54400 NEXT_PUBLIC_SUPABASE_URL=http://localhost:3000/zine-stub NEXT_PUBLIC_SUPABASE_ANON_KEY=stub-key npm run dev
 ```
+
+The stub is reached **through** the dev server rather than directly, via a
+rewrite in `next.config.ts` that exists only when `ZINE_STUB_URL` is set.
+Pointing the browser at the stub's own port made every call cross origin,
+and a cross origin call can be refused by an extension or a local network
+policy before it is ever sent, which surfaces as "Failed to fetch" with
+nothing transferred and no way to tell what refused it. Same origin, there is
+nothing to refuse.
 
 Originals are written and edited in the portal and served publicly at
 `/zine/<slug>`,
