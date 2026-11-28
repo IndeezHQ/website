@@ -68,6 +68,8 @@ const ARTICLES = [
   },
 ];
 
+const ORIGINALS = new Map();
+
 const json = (res, code, body) => {
   res.writeHead(code, {
     "content-type": "application/json",
@@ -82,6 +84,38 @@ createServer((req, res) => {
   if (url.pathname === "/rest/v1/rpc/is_staff") return json(res, 200, true);
   if (url.pathname === "/rest/v1/rpc/get_zine_feed_queue")
     return json(res, 200, ARTICLES);
+  // Originals: publish writes here, and /zine/<slug> reads it straight back.
+  if (url.pathname === "/rest/v1/rpc/upsert_original_article") {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    return req.on("end", () => {
+      const a = JSON.parse(raw || "{}");
+      ORIGINALS.set(a.p_slug, {
+        id: a.p_id,
+        slug: a.p_slug,
+        title: a.p_title,
+        description: a.p_description,
+        image_url: a.p_image_url,
+        author: a.p_author,
+        body: a.p_body,
+        published_at: new Date().toISOString(),
+        status: a.p_status,
+        source_type: "original",
+        link: a.p_link,
+      });
+      console.log(`  published /zine/${a.p_slug}`);
+      json(res, 200, null);
+    });
+  }
+
+  // The public table read behind /zine/<slug>.
+  if (url.pathname === "/rest/v1/zine_articles") {
+    const want = (url.searchParams.get("slug") || "").replace(/^eq\./, "");
+    const row = ORIGINALS.get(want);
+    const all = [...ORIGINALS.values()];
+    return json(res, 200, want ? (row ? [row] : []) : all);
+  }
+
   if (url.pathname === "/rest/v1/rpc/set_article_status") {
     let raw = "";
     req.on("data", (c) => (raw += c));

@@ -19,5 +19,6 @@ describe("the shared vocabulary", () => {
     // proposal and is recorded in ZINE_CONTRACT.md for the backend to confirm.
     expect(RPC.setStatus).toBe("set_article_status");
     expect(RPC.feedQueue).toBe("get_zine_feed_queue");
+    expect(RPC.upsertOriginal).toBe("upsert_original_article");
   });
 });

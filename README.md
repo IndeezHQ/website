@@ -26,7 +26,7 @@ Phase 1 (auth and the account portal) is next.
 - **React 19** · **TypeScript**
 - **Tailwind CSS v4**
 - **Supabase** — `@supabase/ssr` for cookie-based sessions
-- **Vitest** · **Testing Library** — 236 tests
+- **Vitest** · **Testing Library** — 249 tests
 - **Prettier** · **ESLint**
 
 Requires **Node 22.13+**. See [Running locally](#running-locally).
@@ -188,7 +188,7 @@ npm run verify
 
 ### What is covered
 
-236 tests across 25 files, using Vitest and Testing Library.
+249 tests across 27 files, using Vitest and Testing Library.
 
 | Area                         | What it guards                                                                                                                                                                                                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -299,6 +299,13 @@ node scripts/zine-stub.mjs
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=http://localhost:54400 NEXT_PUBLIC_SUPABASE_ANON_KEY=stub-key npm run dev
 ```
+
+Originals are written in the portal and served publicly at `/zine/<slug>`,
+which is the address stored on the article and handed to the mobile app, so
+**a published slug can never change**. See `src/lib/slug.ts`.
+
+That prose is Markdown from the database rather than from the repo, so raw
+HTML stays off: `tests/integrity/markdown` fails if anything turns it on.
 
 Shared field and RPC names live in `src/lib/zine.ts` and are mirrored in
 `../ZINE_CONTRACT.md`, which the backend and mobile repos read too.

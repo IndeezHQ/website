@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ArticleRow } from "./article-row";
 
 import { getFeedQueue } from "@/lib/zine-queue";
@@ -76,7 +78,15 @@ function Heading({
 }: { count?: number; pending?: number } = {}) {
   return (
     <>
-      <h2 className="text-xl font-semibold tracking-tight">Feed queue</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold tracking-tight">Feed queue</h2>
+        <Link
+          href="/staff/newsroom/original"
+          className="border-line hover:border-fg/30 rounded-full border px-4 py-2 text-xs transition-colors"
+        >
+          Write an original
+        </Link>
+      </div>
       <p className="text-muted mt-2 text-sm">
         Incoming articles from the publications we follow. Only approved and
         featured ones reach the app.

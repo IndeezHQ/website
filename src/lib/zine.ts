@@ -55,4 +55,5 @@ export type FeedArticle = {
 export const RPC = {
   feedQueue: "get_zine_feed_queue",
   setStatus: "set_article_status",
+  upsertOriginal: "upsert_original_article",
 } as const;
