@@ -14,15 +14,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const getUser = vi.fn();
 const rpc = vi.fn();
-const maybeSingle = vi.fn();
 const configured = vi.fn(() => true);
 
-const from = vi.fn(() => ({
-  select: () => ({ eq: () => ({ maybeSingle }) }),
-}));
-
 vi.mock("./supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser }, rpc, from }),
+  createClient: async () => ({ auth: { getUser }, rpc }),
   isConfigured: () => configured(),
 }));
 
@@ -34,7 +29,6 @@ afterEach(() => {
   vi.resetModules();
   getUser.mockReset();
   rpc.mockReset();
-  maybeSingle.mockReset();
   configured.mockReturnValue(true);
   vi.restoreAllMocks();
 });
@@ -78,18 +72,9 @@ describe("getStaffSession", () => {
     expect(result).toMatchObject({ userId: "u-1", isStaff: false });
   });
 
-  it("reads the column while the backend has no is_staff function", async () => {
-    getUser.mockResolvedValue(SIGNED_IN);
-    rpc.mockResolvedValue({ error: { code: "PGRST202", message: "no fn" } });
-    maybeSingle.mockResolvedValue({ data: { is_staff: true }, error: null });
-
-    await expect(session()).resolves.toMatchObject({ isStaff: true });
-    expect(from).toHaveBeenCalledWith("users");
-  });
-
   it("denies, and says so in the logs, when the check itself fails", async () => {
-    // A permission error is not an answer. It must not quietly become one,
-    // or an outage looks exactly like a correctly locked door.
+    // A failing check is not an answer. It must not quietly become one, or
+    // an outage looks exactly like a correctly locked door.
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     getUser.mockResolvedValue(SIGNED_IN);
     rpc.mockResolvedValue({ error: { code: "42501", message: "denied" } });

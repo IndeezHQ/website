@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The feed queue, and the one rule in it that is not a preference.
+ * The newsroom reader, and the one rule in it that is not a preference.
  *
  * Feed articles are other people's journalism. We show a headline, a short
- * excerpt, a thumbnail and a link, and never the body, even when the feed
- * hands us the whole piece. That is enforced here by the type having no
- * `body` field, and by this test, because a type is erased at runtime and a
- * row from the database is not.
+ * excerpt, a thumbnail and a link, never the body, even when the row carries
+ * one. That is enforced by the type having no `body` field and by the test
+ * below, because a type is erased at runtime and a database row is not.
  */
 
 const rpc = vi.fn();
@@ -19,30 +18,61 @@ vi.mock("./supabase/server", () => ({
 afterEach(() => {
   vi.resetModules();
   rpc.mockReset();
+  vi.restoreAllMocks();
 });
 
 const row = {
   id: "a-1",
+  source_type: "feed",
+  source_id: "s-1",
+  source_name: "The Quietus",
+  guid: "https://publisher.example/story",
   title: "Some band signs to some label",
   description: "A short excerpt.",
   image_url: "https://example.com/a.jpg",
   link: "https://publisher.example/story",
   publisher: "The Quietus",
-  author: "A Writer",
+  slug: null,
+  status: "approved",
   published_at: "2026-11-01T10:00:00Z",
-  status: "pending",
+  created_at: "2026-11-01T11:00:00Z",
 };
 
-describe("getFeedQueue", () => {
-  it("returns the queue in the shared shape", async () => {
-    rpc.mockResolvedValue({ data: [row], error: null });
-    const { getFeedQueue } = await import("./zine-queue");
+const load = () => import("./zine-queue");
 
-    const result = await getFeedQueue();
-    expect(result).toEqual({
+describe("getQueue", () => {
+  it("returns the page in the shared shape", async () => {
+    rpc.mockResolvedValue({ data: [row], error: null });
+    const { getQueue } = await load();
+
+    await expect(getQueue({ status: "approved" })).resolves.toEqual({
       ok: true,
-      articles: [{ ...row, source_type: "feed" }],
+      articles: [row],
+      nextCursor: null,
     });
+  });
+
+  it("asks the backend by its real name and signature", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    const { getQueue } = await load();
+    await getQueue({ status: "pending", sourceType: "feed", cursor: "c" });
+
+    expect(rpc).toHaveBeenCalledWith("zine_list_queue", {
+      p_status: "pending",
+      p_source_type: "feed",
+      p_limit: 50,
+      p_cursor: "c",
+    });
+  });
+
+  it("asks for every status explicitly rather than taking the default", async () => {
+    // The RPC defaults p_status to 'pending', which is nearly always empty
+    // now that sources auto approve. Omitting it would show a blank page.
+    rpc.mockResolvedValue({ data: [], error: null });
+    const { getQueue } = await load();
+    await getQueue({ status: null });
+
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_status: null });
   });
 
   it("never carries a publisher's body through, whatever the row holds", async () => {
@@ -51,29 +81,48 @@ describe("getFeedQueue", () => {
       data: [{ ...row, body: "The entire article, word for word." }],
       error: null,
     });
-    const { getFeedQueue } = await import("./zine-queue");
+    const { getQueue } = await load();
+    const page = await getQueue({ status: "approved" });
 
-    const result = await getFeedQueue();
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    expect(page.ok).toBe(true);
+    if (!page.ok) return;
+    expect(page.articles[0]).not.toHaveProperty("body");
+    expect(JSON.stringify(page.articles)).not.toContain("word for word");
+  });
 
-    expect(result.articles[0]).not.toHaveProperty("body");
-    expect(JSON.stringify(result.articles)).not.toContain("word for word");
+  it("pages on created_at, and stops when the page is short", async () => {
+    const full = Array.from({ length: 50 }, (_, i) => ({
+      ...row,
+      id: `a-${i}`,
+      created_at: `2026-11-01T10:00:${String(i).padStart(2, "0")}Z`,
+    }));
+    rpc.mockResolvedValue({ data: full, error: null });
+    const { getQueue } = await load();
+
+    const page = await getQueue({ status: "approved" });
+    expect(page.ok && page.nextCursor).toBe("2026-11-01T10:00:49Z");
+
+    vi.resetModules();
+    rpc.mockResolvedValue({ data: full.slice(0, 10), error: null });
+    const { getQueue: again } = await load();
+    expect((await again({ status: "approved" })).ok && true).toBe(true);
+    await expect(again({ status: "approved" })).resolves.toMatchObject({
+      nextCursor: null,
+    });
   });
 
   it("tells a missing backend apart from a broken one", async () => {
-    // Both would otherwise show an empty queue, and only one is expected.
     rpc.mockResolvedValue({ error: { code: "PGRST202", message: "no fn" } });
-    const { getFeedQueue } = await import("./zine-queue");
-    await expect(getFeedQueue()).resolves.toEqual({
+    const { getQueue } = await load();
+    await expect(getQueue({ status: "approved" })).resolves.toEqual({
       ok: false,
       reason: "not_ready",
     });
 
     vi.resetModules();
     rpc.mockResolvedValue({ error: { code: "42501", message: "denied" } });
-    const again = await import("./zine-queue");
-    await expect(again.getFeedQueue()).resolves.toEqual({
+    const { getQueue: again } = await load();
+    await expect(again({ status: "approved" })).resolves.toEqual({
       ok: false,
       reason: "failed",
     });
@@ -84,10 +133,9 @@ describe("getFeedQueue", () => {
       data: [{ ...row, status: "whatever" }],
       error: null,
     });
-    const { getFeedQueue } = await import("./zine-queue");
-    const result = await getFeedQueue();
-
-    expect(result.ok && result.articles[0].status).toBe("pending");
+    const { getQueue } = await load();
+    const page = await getQueue({ status: "approved" });
+    expect(page.ok && page.articles[0].status).toBe("pending");
   });
 
   it("turns blank strings into nulls so the UI has one empty case", async () => {
@@ -95,16 +143,46 @@ describe("getFeedQueue", () => {
       data: [{ ...row, description: "   ", image_url: "" }],
       error: null,
     });
-    const { getFeedQueue } = await import("./zine-queue");
-    const result = await getFeedQueue();
+    const { getQueue } = await load();
+    const page = await getQueue({ status: "approved" });
 
-    expect(result.ok && result.articles[0].description).toBeNull();
-    expect(result.ok && result.articles[0].image_url).toBeNull();
+    expect(page.ok && page.articles[0].description).toBeNull();
+    expect(page.ok && page.articles[0].image_url).toBeNull();
   });
 
   it("survives the rpc returning nothing at all", async () => {
     rpc.mockResolvedValue({ data: null, error: null });
-    const { getFeedQueue } = await import("./zine-queue");
-    await expect(getFeedQueue()).resolves.toEqual({ ok: true, articles: [] });
+    const { getQueue } = await load();
+    await expect(getQueue({ status: "approved" })).resolves.toEqual({
+      ok: true,
+      articles: [],
+      nextCursor: null,
+    });
+  });
+});
+
+describe("getZineCounts", () => {
+  it("reads exact counts from app_stats rather than counting a page", async () => {
+    // Counting the rendered page would report 50 forever, and look real.
+    rpc.mockResolvedValue({
+      data: { zine: { pending: 0, approved: 412, featured: 6, hidden: 19 } },
+      error: null,
+    });
+    const { getZineCounts } = await load();
+
+    await expect(getZineCounts()).resolves.toEqual({
+      pending: 0,
+      approved: 412,
+      featured: 6,
+      hidden: 19,
+    });
+    expect(rpc).toHaveBeenCalledWith("app_stats");
+  });
+
+  it("returns nothing rather than zeroes when the stats are unavailable", async () => {
+    // Tab labels simply lose their numbers. Showing zero would be a lie.
+    rpc.mockResolvedValue({ error: { code: "PGRST202", message: "no fn" } });
+    const { getZineCounts } = await load();
+    await expect(getZineCounts()).resolves.toBeNull();
   });
 });

@@ -40,6 +40,13 @@ export function OriginalForm() {
         <p className="text-muted mt-2 text-sm">
           It is live, and the app can link to it.
         </p>
+        {!state.bodySaved && (
+          <p className="text-volt mt-3 text-sm leading-relaxed">
+            The article text was not saved. The backend RPC has no parameter for
+            it yet, so the page will be a headline and a standfirst until it
+            does. Everything else went through.
+          </p>
+        )}
         <a
           href={state.url}
           target="_blank"
@@ -82,11 +89,6 @@ export function OriginalForm() {
           className={`${field} normal-case`}
           placeholder="One or two sentences. This is what shows on the card."
         />
-      </label>
-
-      <label className={label}>
-        Author
-        <input name="author" className={`${field} normal-case`} />
       </label>
 
       <label className={label}>

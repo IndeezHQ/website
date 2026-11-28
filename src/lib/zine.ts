@@ -1,10 +1,9 @@
 /**
  * The Zine's article contract, shared with the mobile app and the backend.
  *
- * Field names are fixed by the spec (§4) and are the same for a fed article
- * and an original. Three codebases agree on this shape, so renaming anything
- * here is a three repo change, not a refactor. See ZINE_CONTRACT.md, above
- * the three repos, for what has been agreed and what is still a proposal.
+ * Field names are fixed by the backend's schema and RPCs, which own them.
+ * Three codebases agree on this shape, so renaming anything here is a three
+ * repo change, not a refactor. See ZINE_CONTRACT.md, above the three repos.
  *
  * Deliberately **not** `server-only`. The queue's buttons are a client
  * component and need the vocabulary, so the vocabulary cannot drag a
@@ -16,7 +15,7 @@
 export type ArticleStatus = "pending" | "approved" | "hidden" | "featured";
 export type ArticleSourceType = "feed" | "original";
 
-/** Statuses a feed article can be moved to from the queue. */
+/** Statuses an article can be moved to from the newsroom. */
 export const QUEUE_ACTIONS = ["approved", "featured", "hidden"] as const;
 export type QueueAction = (typeof QUEUE_ACTIONS)[number];
 
@@ -24,7 +23,7 @@ export type QueueAction = (typeof QUEUE_ACTIONS)[number];
 export const PUBLIC_STATUSES: ArticleStatus[] = ["approved", "featured"];
 
 /**
- * A feed article, as the newsroom queue sees it.
+ * A row in the newsroom.
  *
  * There is no `body` field, and that is not an oversight. Some publisher
  * feeds include the full article text, and rendering it would be
@@ -32,28 +31,85 @@ export const PUBLIC_STATUSES: ArticleStatus[] = ["approved", "featured"];
  * excerpt, a thumbnail and a link out, and the only way to read the piece is
  * to follow the link. Leaving `body` off the type means the rule cannot be
  * broken by a component that simply did not know about it.
+ *
+ * Note there is no `author` either. The schema has `author_user_id`, and for
+ * an original the writer's display name is carried in `publisher`, which is
+ * the same field a fed article uses for its publication.
  */
-export type FeedArticle = {
+export type QueueArticle = {
   id: string;
-  source_type: "feed";
+  source_type: ArticleSourceType;
+  source_id: string | null;
+  /** The publication this was ingested from, for feed articles. */
+  source_name: string | null;
+  /** The feed's own identifier for the item. Useful when chasing duplicates. */
+  guid: string | null;
   title: string;
   description: string | null;
   image_url: string | null;
-  /** The publisher's own page. Always external for a feed article. */
   link: string;
+  /** Publication name, or for an original, the staff writer. */
   publisher: string | null;
-  author: string | null;
-  published_at: string | null;
+  slug: string | null;
   status: ArticleStatus;
+  published_at: string | null;
+  /** The queue is ordered on this, not on published_at. See zine-queue.ts. */
+  created_at: string | null;
 };
 
 /**
- * Named here rather than inline so that aligning with the backend is one
- * line. The spec names `set_article_status` exactly; the queue reader is
- * described but not named, so this is the website's proposal.
+ * Everything the portal calls. All `zine_` prefixed so the surface groups
+ * together in the schema; `app_stats` is shared with the dashboard.
+ *
+ * Writes go through these and only these. `authenticated` has no write grant
+ * on the zine tables, by design: the RPCs are SECURITY DEFINER and are what
+ * write `admin_action_log`, so a direct table write would be a moderation
+ * decision with nobody's name against it.
  */
 export const RPC = {
-  feedQueue: "get_zine_feed_queue",
-  setStatus: "set_article_status",
-  upsertOriginal: "upsert_original_article",
+  isStaff: "is_staff",
+  listQueue: "zine_list_queue",
+  setStatus: "zine_set_status",
+  upsertOriginal: "zine_upsert_original",
+  listSources: "zine_list_sources",
+  sourceUpsert: "zine_source_upsert",
+  sourceSetEnabled: "zine_source_set_enabled",
+  appStats: "app_stats",
 } as const;
+
+/** Keyset page size. The backend caps this at 200. */
+export const PAGE_SIZE = 50;
+
+/**
+ * Errors the staff RPCs raise, turned into something a person can act on.
+ * Anything not listed here is a bug rather than a refusal, and is logged.
+ */
+export const RPC_ERRORS: Record<string, string> = {
+  not_authenticated: "Your session has expired. Sign in again.",
+  not_staff: "That account is not staff.",
+  invalid_status: "That is not a status an article can hold.",
+  invalid_source_type: "That is not a source type.",
+  article_not_found: "That article is no longer there. Try reloading.",
+  title_required: "A title is needed.",
+  slug_required: "A web address is needed.",
+  original_not_found: "That original is no longer there.",
+  source_not_found: "That source is no longer there.",
+  invalid_kind: "That is not a kind of source.",
+};
+
+/** Postgres code for "no such function": the backend has not shipped it. */
+export const NOT_DEPLOYED = "PGRST202";
+
+export function explainRpcError(error: {
+  code?: string;
+  message?: string;
+}): string {
+  if (error.code === NOT_DEPLOYED) {
+    return "The backend has not shipped this yet.";
+  }
+  // The raised errors arrive with their name in the message.
+  for (const [name, text] of Object.entries(RPC_ERRORS)) {
+    if (error.message?.includes(name)) return text;
+  }
+  return "Something went wrong. Try again.";
+}

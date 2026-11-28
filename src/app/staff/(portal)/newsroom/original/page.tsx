@@ -30,6 +30,12 @@ export default function NewOriginalPage() {
         the app stores it.
       </p>
 
+      <p className="border-volt/40 text-muted mt-5 max-w-2xl rounded-xl border px-4 py-3 text-sm leading-relaxed">
+        The backend cannot store the article text yet: the publish function has
+        no parameter for it. Everything else saves, and the editor will say so
+        if the text is dropped. Worth holding a real piece until that lands.
+      </p>
+
       <OriginalForm />
     </section>
   );

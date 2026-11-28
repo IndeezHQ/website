@@ -1,10 +1,17 @@
 import "server-only";
 
 import { createClient, isConfigured } from "./supabase/server";
-import { RPC, type ArticleStatus, type FeedArticle } from "./zine";
+import {
+  NOT_DEPLOYED,
+  PAGE_SIZE,
+  RPC,
+  type ArticleSourceType,
+  type ArticleStatus,
+  type QueueArticle,
+} from "./zine";
 
 /**
- * Reading the newsroom queue.
+ * Reading the newsroom.
  *
  * Separate from `zine.ts` because that file is the shared vocabulary and is
  * imported by client components. This one holds a Supabase client and must
@@ -13,49 +20,103 @@ import { RPC, type ArticleStatus, type FeedArticle } from "./zine";
  * Queries run as the signed in user, so the staff gate is RLS, not this.
  */
 
-export type FeedQueue =
-  | { ok: true; articles: FeedArticle[] }
+export type QueuePage =
+  | { ok: true; articles: QueueArticle[]; nextCursor: string | null }
   | { ok: false; reason: "unconfigured" | "not_ready" | "failed" };
 
+export type ZineCounts = Record<ArticleStatus, number> | null;
+
 /**
- * The newsroom queue.
+ * One page of the newsroom.
  *
- * Distinguishes "the backend has not shipped this yet" from "it broke",
- * because during this build the first is expected and the second is not, and
- * an empty list would look identical for both.
+ * Keyset paginated on `created_at DESC`, which is what the backend orders
+ * on. Deliberately not `published_at`: this is a work queue, and a publisher
+ * back-dating an item must not be able to bury it below the fold.
  */
-export async function getFeedQueue(): Promise<FeedQueue> {
+export async function getQueue(options: {
+  status?: ArticleStatus | null;
+  sourceType?: ArticleSourceType | null;
+  cursor?: string | null;
+}): Promise<QueuePage> {
   if (!isConfigured()) return { ok: false, reason: "unconfigured" };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc(RPC.feedQueue);
+  const { data, error } = await supabase.rpc(RPC.listQueue, {
+    // Explicit null means every status. The RPC defaults to pending, which
+    // is almost always empty now that sources auto approve.
+    p_status: options.status ?? null,
+    p_source_type: options.sourceType ?? null,
+    p_limit: PAGE_SIZE,
+    p_cursor: options.cursor ?? null,
+  });
 
   if (error) {
-    if (error.code === "PGRST202") return { ok: false, reason: "not_ready" };
-    console.error("zine feed queue failed:", error.message);
+    if (error.code === NOT_DEPLOYED) return { ok: false, reason: "not_ready" };
+    console.error("zine_list_queue failed:", error.message);
     return { ok: false, reason: "failed" };
   }
 
-  return { ok: true, articles: (data ?? []).map(toFeedArticle) };
+  const articles = (data ?? []).map(toQueueArticle);
+
+  /*
+   * A full page is assumed to have more behind it. Taking the last row's
+   * created_at as the cursor can show one duplicate row if two share a
+   * timestamp to the microsecond, which is a far better failure than the
+   * alternative of skipping one.
+   */
+  const nextCursor =
+    articles.length === PAGE_SIZE
+      ? (articles[articles.length - 1].created_at ?? null)
+      : null;
+
+  return { ok: true, articles, nextCursor };
 }
 
 /**
- * Trusts the shape no further than it has to. The RPC is deployed
- * separately from this code and can drift, and a card with no title or no
- * link is not worth drawing.
+ * Exact counts per status, for the tab labels.
+ *
+ * Not derived from the page above: that is capped at 50 rows, so counting it
+ * would quietly report "50" forever and the number would look real.
  */
-function toFeedArticle(row: Record<string, unknown>): FeedArticle {
+export async function getZineCounts(): Promise<ZineCounts> {
+  if (!isConfigured()) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(RPC.appStats);
+  if (error) return null;
+
+  const zine = (data as { zine?: Record<string, unknown> } | null)?.zine;
+  if (!zine) return null;
+
+  const count = (v: unknown) => (typeof v === "number" && v >= 0 ? v : 0);
+  return {
+    pending: count(zine.pending),
+    approved: count(zine.approved),
+    featured: count(zine.featured),
+    hidden: count(zine.hidden),
+  };
+}
+
+/**
+ * Trusts the shape no further than it has to. The RPC is deployed separately
+ * from this code and can drift, and a row with no title is not worth drawing.
+ */
+function toQueueArticle(row: Record<string, unknown>): QueueArticle {
   return {
     id: String(row.id ?? ""),
-    source_type: "feed",
+    source_type: row.source_type === "original" ? "original" : "feed",
+    source_id: asText(row.source_id),
+    source_name: asText(row.source_name),
+    guid: asText(row.guid),
     title: String(row.title ?? ""),
     description: asText(row.description),
     image_url: asText(row.image_url),
     link: String(row.link ?? ""),
     publisher: asText(row.publisher),
-    author: asText(row.author),
-    published_at: asText(row.published_at),
+    slug: asText(row.slug),
     status: isStatus(row.status) ? row.status : "pending",
+    published_at: asText(row.published_at),
+    created_at: asText(row.created_at),
   };
 }
 

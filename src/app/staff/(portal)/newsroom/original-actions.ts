@@ -5,22 +5,29 @@ import { revalidatePath } from "next/cache";
 import { getStaffSession } from "@/lib/staff";
 import { toSlug } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
-import { RPC } from "@/lib/zine";
+import { NOT_DEPLOYED, RPC, explainRpcError } from "@/lib/zine";
 import { site } from "@/lib/site";
 
 /**
  * Publishing an Indeez original.
  *
  * Writes a `zine_articles` row with `source_type = 'original'` whose `link`
- * points at the public page this site then serves. The app treats it like
- * any other publisher link; only the destination differs.
+ * points at the public page this site serves. The app treats it like any
+ * other publisher link; only the destination differs. `p_link` is left out
+ * so the backend's own default applies and the row and the page cannot
+ * disagree by typo.
  *
- * Like the queue action, this stands on its own rather than trusting that
- * the layout ran: a server action is a public endpoint.
+ * **The body is not yet storable.** `zine_upsert_original` as specified
+ * takes no `p_body`, and the schema may have no column for it. Rather than
+ * silently dropping what someone wrote, this tries with the body and falls
+ * back without it, reporting plainly which happened. The moment the backend
+ * adds the parameter, the first attempt starts succeeding and the fallback
+ * stops being reached. See ZINE_CONTRACT.md.
  */
 
 export type PublishResult =
-  { ok: true; slug: string; url: string } | { ok: false; error: string };
+  | { ok: true; slug: string; url: string; bodySaved: boolean }
+  | { ok: false; error: string };
 
 export async function publishOriginal(
   _previous: PublishResult | null,
@@ -34,39 +41,48 @@ export async function publishOriginal(
   if (!title) return { ok: false, error: "A title is needed" };
   if (!body) return { ok: false, error: "There is no article here yet" };
 
-  const id = String(form.get("id") ?? "").trim() || crypto.randomUUID();
+  const articleId = String(form.get("id") ?? "").trim();
 
   /*
-   * The slug is generated once, on the first publish, and sent with every
-   * later edit so it cannot drift. It is stored as the article's link and
-   * has already been handed to the app, so a changed slug is a dead link in
-   * somebody's feed that nothing would tell us about.
+   * The slug is generated once and sent with every later edit so it cannot
+   * drift. It is the article's link and has already been handed to the app,
+   * so a changed slug is a dead link in somebody's feed that nothing would
+   * tell us about.
    */
-  const slug = String(form.get("slug") ?? "").trim() || toSlug(title, id);
-  const url = `${site.url}/zine/${slug}`;
+  const slug =
+    String(form.get("slug") ?? "").trim() ||
+    toSlug(title, articleId || crypto.randomUUID());
 
-  const supabase = await createClient();
-  const { error } = await supabase.rpc(RPC.upsertOriginal, {
-    p_id: id,
-    p_slug: slug,
+  const base = {
     p_title: title,
+    p_slug: slug,
     p_description: String(form.get("description") ?? "").trim() || null,
     p_image_url: String(form.get("image_url") ?? "").trim() || null,
-    p_body: body,
-    p_author: String(form.get("author") ?? "").trim() || null,
-    p_link: url,
     p_status: String(form.get("status") ?? "approved"),
+    ...(articleId ? { p_article_id: articleId } : {}),
+  };
+
+  const supabase = await createClient();
+
+  // PostgREST matches named arguments, so an unknown one is not ignored:
+  // the whole call fails to resolve and comes back as PGRST202.
+  let bodySaved = true;
+  let { error } = await supabase.rpc(RPC.upsertOriginal, {
+    ...base,
+    p_body: body,
   });
 
+  if (error?.code === NOT_DEPLOYED) {
+    bodySaved = false;
+    ({ error } = await supabase.rpc(RPC.upsertOriginal, base));
+  }
+
   if (error) {
-    if (error.code === "PGRST202") {
-      return { ok: false, error: "The backend has not shipped this yet" };
-    }
-    console.error("upsert_original_article failed:", error.message);
-    return { ok: false, error: "Could not publish that" };
+    console.error("zine_upsert_original failed:", error.message);
+    return { ok: false, error: explainRpcError(error) };
   }
 
   revalidatePath(`/zine/${slug}`);
   revalidatePath("/staff/newsroom");
-  return { ok: true, slug, url };
+  return { ok: true, slug, url: `${site.url}/zine/${slug}`, bodySaved };
 }

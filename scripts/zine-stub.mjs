@@ -3,8 +3,13 @@
  * and shown before they exist.
  *
  * Speaks just enough PostgREST to satisfy @supabase/supabase-js: is_staff,
- * the feed queue, and set_article_status, which mutates in memory so the
- * approve and hide buttons visibly do something.
+ * the queue, and zine_set_status, which mutates in memory so the approve and
+ * hide buttons visibly do something.
+ *
+ * It also reproduces one thing on purpose: zine_upsert_original has no
+ * p_body parameter, so a call carrying one is refused the way PostgREST
+ * refuses an unknown named argument. That keeps the website's fallback path
+ * honest. Delete that branch when the backend adds the parameter.
  *
  *   node scripts/zine-stub.mjs
  *
@@ -29,7 +34,7 @@ const ARTICLES = [
     publisher: "The Quietus",
     author: "Jude Rogers",
     published_at: "2026-11-26T09:00:00Z",
-    status: "pending",
+    status: "approved",
   },
   {
     id: "a2",
@@ -41,7 +46,7 @@ const ARTICLES = [
     publisher: "Loud And Quiet",
     author: "Sophie Walker",
     published_at: "2026-11-25T14:30:00Z",
-    status: "pending",
+    status: "approved",
   },
   {
     id: "a3",
@@ -53,7 +58,7 @@ const ARTICLES = [
     publisher: "Under The Radar",
     author: null,
     published_at: "2026-11-24T08:00:00Z",
-    status: "approved",
+    status: "pending",
   },
   {
     id: "a4",
@@ -82,14 +87,53 @@ createServer((req, res) => {
   const url = new URL(req.url, "http://x");
 
   if (url.pathname === "/rest/v1/rpc/is_staff") return json(res, 200, true);
-  if (url.pathname === "/rest/v1/rpc/get_zine_feed_queue")
-    return json(res, 200, ARTICLES);
+  if (url.pathname === "/rest/v1/rpc/zine_list_queue") {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    return req.on("end", () => {
+      const { p_status, p_source_type } = JSON.parse(raw || "{}");
+      const rows = [...ARTICLES, ...ORIGINALS.values()].filter(
+        (a) =>
+          (p_status == null || a.status === p_status) &&
+          (p_source_type == null || a.source_type === p_source_type)
+      );
+      json(res, 200, rows);
+    });
+  }
+
+  if (url.pathname === "/rest/v1/rpc/app_stats") {
+    const all = [...ARTICLES, ...ORIGINALS.values()];
+    const n = (s) => all.filter((a) => a.status === s).length;
+    return json(res, 200, {
+      zine: {
+        pending: n("pending"),
+        approved: n("approved"),
+        featured: n("featured"),
+        hidden: n("hidden"),
+      },
+    });
+  }
   // Originals: publish writes here, and /zine/<slug> reads it straight back.
-  if (url.pathname === "/rest/v1/rpc/upsert_original_article") {
+  if (url.pathname === "/rest/v1/rpc/zine_upsert_original") {
     let raw = "";
     req.on("data", (c) => (raw += c));
     return req.on("end", () => {
       const a = JSON.parse(raw || "{}");
+
+      /*
+       * The real zine_upsert_original takes no p_body. PostgREST matches
+       * named arguments, so an unknown one fails to resolve the function
+       * rather than being ignored. Reproduced here so the website's
+       * fallback path is actually exercised. Delete this branch when the
+       * backend adds the parameter.
+       */
+      if ("p_body" in a) {
+        return json(res, 404, {
+          code: "PGRST202",
+          message: "Could not find the function public.zine_upsert_original",
+        });
+      }
+
       ORIGINALS.set(a.p_slug, {
         id: a.p_id,
         slug: a.p_slug,
@@ -116,14 +160,20 @@ createServer((req, res) => {
     return json(res, 200, want ? (row ? [row] : []) : all);
   }
 
-  if (url.pathname === "/rest/v1/rpc/set_article_status") {
+  if (url.pathname === "/rest/v1/rpc/zine_set_status") {
     let raw = "";
     req.on("data", (c) => (raw += c));
     return req.on("end", () => {
-      const { p_article_id, p_status } = JSON.parse(raw || "{}");
-      const row = ARTICLES.find((a) => a.id === p_article_id);
+      const { p_article_id, p_status, p_reason } = JSON.parse(raw || "{}");
+      const row =
+        ARTICLES.find((a) => a.id === p_article_id) ??
+        [...ORIGINALS.values()].find((a) => a.id === p_article_id);
       if (row) row.status = p_status;
-      console.log(`  set_article_status(${p_article_id}, ${p_status})`);
+      // The real RPC writes this to admin_action_log.reason.
+      console.log(
+        `  zine_set_status(${p_article_id}, ${p_status})` +
+          (p_reason ? ` reason: ${p_reason}` : "")
+      );
       json(res, 200, null);
     });
   }

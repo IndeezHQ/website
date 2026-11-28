@@ -26,7 +26,7 @@ Phase 1 (auth and the account portal) is next.
 - **React 19** · **TypeScript**
 - **Tailwind CSS v4**
 - **Supabase** — `@supabase/ssr` for cookie-based sessions
-- **Vitest** · **Testing Library** — 249 tests
+- **Vitest** · **Testing Library** — 257 tests
 - **Prettier** · **ESLint**
 
 Requires **Node 22.13+**. See [Running locally](#running-locally).
@@ -188,7 +188,7 @@ npm run verify
 
 ### What is covered
 
-249 tests across 27 files, using Vitest and Testing Library.
+257 tests across 27 files, using Vitest and Testing Library.
 
 | Area                         | What it guards                                                                                                                                                                                                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -289,8 +289,14 @@ as the signed in user against RLS and the backend's staff RPCs. There is no
 service role client in this repo. If the layout check were somehow skipped,
 the pages behind it would render empty rather than leak.
 
-While the backend RPCs do not exist, every page says so rather than showing
-an empty list, and a stub is included for working on it:
+**Sources auto approve.** Ingested articles go live immediately, per source,
+so the pending queue is empty almost all of the time. The newsroom's daily
+job is therefore reading what went out and hiding the junk, not approving
+what came in, and the default view is what is live. Hiding asks for a reason,
+which the backend writes to `admin_action_log`.
+
+While the backend RPCs are written but not yet applied, every page says so
+rather than showing an empty list, and a stub is included for working on it:
 
 ```bash
 node scripts/zine-stub.mjs

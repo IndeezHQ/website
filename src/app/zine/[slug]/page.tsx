@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: `${site.url}/zine/${article.slug}`,
       siteName: site.name,
       publishedTime: article.published_at ?? undefined,
-      authors: article.author ? [article.author] : undefined,
+      authors: article.publisher ? [article.publisher] : undefined,
     },
     twitter: { card: "summary_large_image", title: article.title },
   };
@@ -71,7 +71,7 @@ export default async function ZineArticlePage({ params }: Props) {
         </h1>
 
         <p className="text-faint mt-4 text-sm">
-          {[article.author, formatDate(article.published_at)]
+          {[article.publisher, formatDate(article.published_at)]
             .filter(Boolean)
             .join(" · ")}
         </p>

@@ -2,25 +2,30 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
 import { getStaffSession } from "@/lib/staff";
-import { QUEUE_ACTIONS, RPC, type QueueAction } from "@/lib/zine";
+import { createClient } from "@/lib/supabase/server";
+import {
+  QUEUE_ACTIONS,
+  RPC,
+  explainRpcError,
+  type QueueAction,
+} from "@/lib/zine";
 
 /**
- * Moving an article through the queue.
+ * Moving an article through the newsroom.
  *
- * Runs as the signed in user, so the staff check in the RPC is what actually
- * authorises this. The check below is belt and braces and a better error
- * message, not the gate: a server action is a public endpoint, reachable by
- * anyone who can work out its id, so it has to stand on its own rather than
- * assume the layout ran first.
+ * Runs as the signed in user, so the staff check inside the RPC is what
+ * authorises this. The check below is a better error message, not the gate:
+ * a server action is a public endpoint reachable by anyone who works out its
+ * id, so it has to stand on its own rather than assume the layout ran first.
  *
- * The backend writes every mutation to admin_action_log. The portal does not
- * log anything itself: two audit trails that disagree are worse than one.
+ * The RPC writes to admin_action_log. The portal logs nothing itself: two
+ * audit trails that disagree are worse than one.
  */
 export async function setArticleStatus(
   id: string,
-  status: QueueAction
+  status: QueueAction,
+  reason?: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!QUEUE_ACTIONS.includes(status)) {
     return { ok: false, error: "Unknown status" };
@@ -33,14 +38,14 @@ export async function setArticleStatus(
   const { error } = await supabase.rpc(RPC.setStatus, {
     p_article_id: id,
     p_status: status,
+    // Lands in admin_action_log.reason. A moderation decision with a stated
+    // reason is the kind that can be reviewed later.
+    p_reason: reason?.trim() || null,
   });
 
   if (error) {
-    if (error.code === "PGRST202") {
-      return { ok: false, error: "The backend has not shipped this yet" };
-    }
-    console.error("set_article_status failed:", error.message);
-    return { ok: false, error: "Could not save that" };
+    console.error("zine_set_status failed:", error.message);
+    return { ok: false, error: explainRpcError(error) };
   }
 
   revalidatePath("/staff/newsroom");

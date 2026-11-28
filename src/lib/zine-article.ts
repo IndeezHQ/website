@@ -23,7 +23,10 @@ export type ZineArticle = {
   title: string;
   description: string | null;
   image_url: string | null;
-  author: string | null;
+  /** The staff writer. The schema carries this in `publisher`, the same
+   *  field a fed article uses for its publication: there is no `author`
+   *  column, only `author_user_id`. */
+  publisher: string | null;
   published_at: string | null;
   /** Markdown. Only ever set on originals; feed articles never have one. */
   body: string;
@@ -38,7 +41,7 @@ export async function getPublishedArticle(
   const { data, error } = await supabase
     .from("zine_articles")
     .select(
-      "id, slug, title, description, image_url, author, published_at, body"
+      "id, slug, title, description, image_url, publisher, published_at, body"
     )
     .eq("slug", normaliseSlug(slug))
     .eq("source_type", "original")
@@ -46,8 +49,13 @@ export async function getPublishedArticle(
     .maybeSingle();
 
   if (error) {
-    // A missing table is expected while the backend is still building it.
-    if (error.code !== "42P01" && error.code !== "PGRST205") {
+    /*
+     * A missing table, or a missing column, is expected while the backend
+     * is still building this. 42703 is "no such column", which is what a
+     * schema that has not grown `body` yet returns.
+     */
+    const expected = ["42P01", "PGRST205", "42703"];
+    if (!expected.includes(error.code)) {
       console.error("zine article read failed:", error.message);
     }
     return null;
@@ -61,7 +69,7 @@ export async function getPublishedArticle(
     title: String(data.title),
     description: data.description ?? null,
     image_url: data.image_url ?? null,
-    author: data.author ?? null,
+    publisher: data.publisher ?? null,
     published_at: data.published_at ?? null,
     body: typeof data.body === "string" ? data.body : "",
   };
