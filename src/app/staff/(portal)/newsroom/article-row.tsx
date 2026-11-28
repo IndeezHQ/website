@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 
 import { setArticleStatus } from "./actions";
 
+import { RemoteImage } from "@/components/remote-image";
 import type { ArticleStatus, QueueArticle, QueueAction } from "@/lib/zine";
 
 /**
@@ -67,19 +68,11 @@ export function ArticleRow({ article }: { article: QueueArticle }) {
   return (
     <li className="border-line-soft bg-surface/40 rounded-2xl border p-4">
       <div className="flex gap-4">
-        {article.image_url ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={article.image_url}
-            alt=""
-            className="bg-surface-2 h-20 w-20 shrink-0 rounded-lg object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <div className="bg-surface-2 text-faint flex h-20 w-20 shrink-0 items-center justify-center rounded-lg text-[0.6rem]">
-            No image
-          </div>
-        )}
+        <RemoteImage
+          src={article.image_url}
+          alt=""
+          className="h-20 w-20 shrink-0 rounded-lg object-cover"
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">

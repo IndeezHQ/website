@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Markdown from "react-markdown";
 
+import { RemoteImage } from "@/components/remote-image";
 import { getPublishedArticle } from "@/lib/zine-article";
 import { site } from "@/lib/site";
 
@@ -83,11 +84,10 @@ export default async function ZineArticlePage({ params }: Props) {
         )}
 
         {article.image_url && (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
+          <RemoteImage
             src={article.image_url}
             alt=""
-            className="bg-surface-2 mt-8 w-full rounded-2xl object-cover"
+            className="mt-8 aspect-[3/2] w-full rounded-2xl object-cover"
           />
         )}
 
