@@ -5,48 +5,46 @@ import { useActionState, useState } from "react";
 import { publishOriginal, type PublishResult } from "../original-actions";
 
 import { toSlug } from "@/lib/slug";
+import type { OriginalDraft } from "@/lib/zine";
 
 /**
- * The originals editor.
+ * The originals editor, for both writing and editing.
  *
- * The slug preview updates as the title is typed, because the address is
- * permanent once published and the writer should see it before committing to
- * it rather than discover it afterwards.
+ * On a new piece the slug preview updates as the title is typed, because the
+ * address is permanent once published and the writer should see it before
+ * committing rather than discover it afterwards. On an edit the slug is
+ * fixed and shown as such: it is already in the app.
  */
 
 const field =
   "border-line bg-surface focus:border-fg/40 text-fg mt-1.5 w-full rounded-xl border px-4 py-3 text-base outline-none";
 const label = "text-muted block text-xs tracking-wide uppercase";
 
-// Stable for the life of the form, so the previewed address is the real one.
-const DRAFT_ID =
-  typeof crypto !== "undefined" && crypto.randomUUID
+function newId() {
+  return typeof crypto !== "undefined" && crypto.randomUUID
     ? crypto.randomUUID()
     : "00000000-0000-4000-8000-000000000000";
+}
 
-export function OriginalForm() {
-  const [title, setTitle] = useState("");
+export function OriginalForm({ draft }: { draft?: OriginalDraft }) {
+  // Stable for the life of the form, so the previewed address is the real one.
+  const [id] = useState(() => draft?.id ?? newId());
+  const [title, setTitle] = useState(draft?.title ?? "");
   const [state, action, pending] = useActionState<
     PublishResult | null,
     FormData
   >(publishOriginal, null);
 
-  const slug = title.trim() ? toSlug(title, DRAFT_ID) : null;
+  const slug = draft?.slug ?? (title.trim() ? toSlug(title, id) : null);
+  const editing = Boolean(draft);
 
   if (state?.ok) {
     return (
       <div className="border-line-soft bg-surface/40 mt-8 rounded-2xl border p-6">
-        <p className="font-medium">Published</p>
+        <p className="font-medium">{editing ? "Saved" : "Published"}</p>
         <p className="text-muted mt-2 text-sm">
           It is live, and the app can link to it.
         </p>
-        {!state.bodySaved && (
-          <p className="text-volt mt-3 text-sm leading-relaxed">
-            The article text was not saved. The backend RPC has no parameter for
-            it yet, so the page will be a headline and a standfirst until it
-            does. Everything else went through.
-          </p>
-        )}
         <a
           href={state.url}
           target="_blank"
@@ -61,7 +59,7 @@ export function OriginalForm() {
 
   return (
     <form action={action} className="mt-8 flex max-w-2xl flex-col gap-4">
-      <input type="hidden" name="id" value={DRAFT_ID} />
+      <input type="hidden" name="id" value={editing ? id : ""} />
       {slug && <input type="hidden" name="slug" value={slug} />}
 
       <label className={label}>
@@ -77,7 +75,9 @@ export function OriginalForm() {
 
       {slug && (
         <p className="text-faint -mt-2 text-xs break-all">
-          Will publish at indeez.world/zine/{slug}
+          {editing ? "Published at" : "Will publish at"} indeez.world/zine/
+          {slug}
+          {editing && ". This cannot change, the app has it."}
         </p>
       )}
 
@@ -86,8 +86,19 @@ export function OriginalForm() {
         <textarea
           name="description"
           rows={2}
+          defaultValue={draft?.description ?? ""}
           className={`${field} normal-case`}
           placeholder="One or two sentences. This is what shows on the card."
+        />
+      </label>
+
+      <label className={label}>
+        Byline
+        <input
+          name="byline"
+          defaultValue={draft?.publisher ?? ""}
+          className={`${field} normal-case`}
+          placeholder="Leave empty to use your own name"
         />
       </label>
 
@@ -96,6 +107,7 @@ export function OriginalForm() {
         <input
           name="image_url"
           type="url"
+          defaultValue={draft?.image_url ?? ""}
           className={`${field} normal-case`}
           placeholder="https://"
         />
@@ -107,16 +119,17 @@ export function OriginalForm() {
           name="body"
           rows={16}
           required
+          defaultValue={draft?.body ?? ""}
           className={`${field} font-mono text-sm normal-case`}
           placeholder="Markdown. Headings, links and lists all work."
         />
       </label>
 
       <label className={label}>
-        Status on publish
+        Status
         <select
           name="status"
-          defaultValue="approved"
+          defaultValue={draft?.status ?? "approved"}
           className={`${field} normal-case`}
         >
           <option value="approved">Approved, shows in the app</option>
@@ -130,7 +143,7 @@ export function OriginalForm() {
         disabled={pending}
         className="bg-accent mt-2 self-start rounded-full px-6 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
       >
-        {pending ? "Publishing" : "Publish"}
+        {pending ? "Saving" : editing ? "Save changes" : "Publish"}
       </button>
 
       {state && !state.ok && (

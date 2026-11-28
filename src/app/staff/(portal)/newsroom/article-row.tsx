@@ -154,6 +154,15 @@ export function ArticleRow({ article }: { article: QueueArticle }) {
                 </button>
               ))}
 
+              {article.source_type === "original" && (
+                <a
+                  href={`/staff/newsroom/original/${article.id}`}
+                  className="border-line hover:border-fg/30 rounded-full border px-3 py-1.5 text-xs transition-colors"
+                >
+                  Edit
+                </a>
+              )}
+
               {article.link && (
                 <a
                   href={article.link}

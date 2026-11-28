@@ -45,7 +45,7 @@ describe("getQueue", () => {
     rpc.mockResolvedValue({ data: [row], error: null });
     const { getQueue } = await load();
 
-    await expect(getQueue({ status: "approved" })).resolves.toEqual({
+    await expect(getQueue({ statuses: ["approved"] })).resolves.toEqual({
       ok: true,
       articles: [row],
       nextCursor: null,
@@ -55,34 +55,49 @@ describe("getQueue", () => {
   it("asks the backend by its real name and signature", async () => {
     rpc.mockResolvedValue({ data: [], error: null });
     const { getQueue } = await load();
-    await getQueue({ status: "pending", sourceType: "feed", cursor: "c" });
+    await getQueue({ statuses: ["pending"], sourceType: "feed", cursor: "c" });
 
     expect(rpc).toHaveBeenCalledWith("zine_list_queue", {
-      p_status: "pending",
+      p_status: null,
+      p_statuses: ["pending"],
       p_source_type: "feed",
       p_limit: 50,
       p_cursor: "c",
     });
   });
 
-  it("asks for every status explicitly rather than taking the default", async () => {
+  it("asks for several statuses at once, which is what Live is", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    const { getQueue } = await load();
+    await getQueue({ statuses: ["approved", "featured"] });
+
+    expect(rpc.mock.calls[0][1]).toMatchObject({
+      p_statuses: ["approved", "featured"],
+    });
+  });
+
+  it("always sends p_status explicitly, so the default cannot bite", async () => {
     // The RPC defaults p_status to 'pending', which is nearly always empty
     // now that sources auto approve. Omitting it would show a blank page.
     rpc.mockResolvedValue({ data: [], error: null });
     const { getQueue } = await load();
-    await getQueue({ status: null });
+    await getQueue({ statuses: null });
 
-    expect(rpc.mock.calls[0][1]).toMatchObject({ p_status: null });
+    expect(rpc.mock.calls[0][1]).toMatchObject({
+      p_status: null,
+      p_statuses: null,
+    });
   });
 
   it("never carries a publisher's body through, whatever the row holds", async () => {
-    // A feed that includes full text is normal. Passing it on is not.
+    // The database now refuses to store one on a feed row, and this type
+    // cannot express one. Both, because either alone is one change away.
     rpc.mockResolvedValue({
       data: [{ ...row, body: "The entire article, word for word." }],
       error: null,
     });
     const { getQueue } = await load();
-    const page = await getQueue({ status: "approved" });
+    const page = await getQueue({ statuses: ["approved"] });
 
     expect(page.ok).toBe(true);
     if (!page.ok) return;
@@ -99,14 +114,14 @@ describe("getQueue", () => {
     rpc.mockResolvedValue({ data: full, error: null });
     const { getQueue } = await load();
 
-    const page = await getQueue({ status: "approved" });
+    const page = await getQueue({ statuses: ["approved"] });
     expect(page.ok && page.nextCursor).toBe("2026-11-01T10:00:49Z");
 
     vi.resetModules();
     rpc.mockResolvedValue({ data: full.slice(0, 10), error: null });
     const { getQueue: again } = await load();
-    expect((await again({ status: "approved" })).ok && true).toBe(true);
-    await expect(again({ status: "approved" })).resolves.toMatchObject({
+    expect((await again({ statuses: ["approved"] })).ok && true).toBe(true);
+    await expect(again({ statuses: ["approved"] })).resolves.toMatchObject({
       nextCursor: null,
     });
   });
@@ -114,7 +129,7 @@ describe("getQueue", () => {
   it("tells a missing backend apart from a broken one", async () => {
     rpc.mockResolvedValue({ error: { code: "PGRST202", message: "no fn" } });
     const { getQueue } = await load();
-    await expect(getQueue({ status: "approved" })).resolves.toEqual({
+    await expect(getQueue({ statuses: ["approved"] })).resolves.toEqual({
       ok: false,
       reason: "not_ready",
     });
@@ -122,7 +137,7 @@ describe("getQueue", () => {
     vi.resetModules();
     rpc.mockResolvedValue({ error: { code: "42501", message: "denied" } });
     const { getQueue: again } = await load();
-    await expect(again({ status: "approved" })).resolves.toEqual({
+    await expect(again({ statuses: ["approved"] })).resolves.toEqual({
       ok: false,
       reason: "failed",
     });
@@ -134,7 +149,7 @@ describe("getQueue", () => {
       error: null,
     });
     const { getQueue } = await load();
-    const page = await getQueue({ status: "approved" });
+    const page = await getQueue({ statuses: ["approved"] });
     expect(page.ok && page.articles[0].status).toBe("pending");
   });
 
@@ -144,7 +159,7 @@ describe("getQueue", () => {
       error: null,
     });
     const { getQueue } = await load();
-    const page = await getQueue({ status: "approved" });
+    const page = await getQueue({ statuses: ["approved"] });
 
     expect(page.ok && page.articles[0].description).toBeNull();
     expect(page.ok && page.articles[0].image_url).toBeNull();
@@ -153,7 +168,7 @@ describe("getQueue", () => {
   it("survives the rpc returning nothing at all", async () => {
     rpc.mockResolvedValue({ data: null, error: null });
     const { getQueue } = await load();
-    await expect(getQueue({ status: "approved" })).resolves.toEqual({
+    await expect(getQueue({ statuses: ["approved"] })).resolves.toEqual({
       ok: true,
       articles: [],
       nextCursor: null,
@@ -184,5 +199,58 @@ describe("getZineCounts", () => {
     rpc.mockResolvedValue({ error: { code: "PGRST202", message: "no fn" } });
     const { getZineCounts } = await load();
     await expect(getZineCounts()).resolves.toBeNull();
+  });
+});
+
+describe("getOriginalForEdit", () => {
+  const original = {
+    ...row,
+    id: "o-1",
+    source_type: "original",
+    slug: "a-piece-abc123",
+    publisher: "David Pears",
+    body: "## The piece itself",
+    status: "approved",
+  };
+
+  it("returns the one shape that carries a body", async () => {
+    rpc.mockResolvedValue({ data: [original], error: null });
+    const { getOriginalForEdit } = await load();
+
+    await expect(getOriginalForEdit("o-1")).resolves.toEqual({
+      id: "o-1",
+      title: original.title,
+      slug: "a-piece-abc123",
+      description: original.description,
+      image_url: original.image_url,
+      publisher: "David Pears",
+      status: "approved",
+      body: "## The piece itself",
+    });
+  });
+
+  it("asks only for originals", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    const { getOriginalForEdit } = await load();
+    await getOriginalForEdit("o-1");
+
+    expect(rpc.mock.calls[0][1]).toMatchObject({
+      p_source_type: "original",
+      p_statuses: null,
+    });
+  });
+
+  it("returns nothing for an id that is not there", async () => {
+    rpc.mockResolvedValue({ data: [original], error: null });
+    const { getOriginalForEdit } = await load();
+    await expect(getOriginalForEdit("nope")).resolves.toBeNull();
+  });
+
+  it("gives the editor an empty body rather than undefined", async () => {
+    rpc.mockResolvedValue({ data: [{ ...original, body: null }], error: null });
+    const { getOriginalForEdit } = await load();
+    await expect(getOriginalForEdit("o-1")).resolves.toMatchObject({
+      body: "",
+    });
   });
 });

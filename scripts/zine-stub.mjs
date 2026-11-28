@@ -6,10 +6,8 @@
  * the queue, and zine_set_status, which mutates in memory so the approve and
  * hide buttons visibly do something.
  *
- * It also reproduces one thing on purpose: zine_upsert_original has no
- * p_body parameter, so a call carrying one is refused the way PostgREST
- * refuses an unknown named argument. That keeps the website's fallback path
- * honest. Delete that branch when the backend adds the parameter.
+ * It follows the real RPCs' two "omitted means leave alone" rules for
+ * p_body and p_byline, so editing can be exercised properly.
  *
  *   node scripts/zine-stub.mjs
  *
@@ -142,10 +140,16 @@ createServer((req, res) => {
     let raw = "";
     req.on("data", (c) => (raw += c));
     return req.on("end", () => {
-      const { p_status, p_source_type } = JSON.parse(raw || "{}");
+      const { p_status, p_statuses, p_source_type } = JSON.parse(raw || "{}");
+      // p_statuses wins when given, as the real RPC does.
+      const wanted = p_statuses?.length
+        ? p_statuses
+        : p_status == null
+          ? null
+          : [p_status];
       const rows = [...ARTICLES, ...ORIGINALS.values()].filter(
         (a) =>
-          (p_status == null || a.status === p_status) &&
+          (wanted == null || wanted.includes(a.status)) &&
           (p_source_type == null || a.source_type === p_source_type)
       );
       json(res, 200, rows);
@@ -217,33 +221,35 @@ createServer((req, res) => {
       const a = JSON.parse(raw || "{}");
 
       /*
-       * The real zine_upsert_original takes no p_body. PostgREST matches
-       * named arguments, so an unknown one fails to resolve the function
-       * rather than being ignored. Reproduced here so the website's
-       * fallback path is actually exercised. Delete this branch when the
-       * backend adds the parameter.
+       * p_body and p_byline are "not supplied" when omitted, never "clear
+       * it": an edit saved from a form that never loaded the body must not
+       * empty the article, and a sub fixing a typo must not take the byline.
        */
-      if ("p_body" in a) {
-        return json(res, 404, {
-          code: "PGRST202",
-          message: "Could not find the function public.zine_upsert_original",
-        });
-      }
+      const existing = ORIGINALS.get(a.p_slug);
 
-      ORIGINALS.set(a.p_slug, {
-        id: a.p_id,
-        slug: a.p_slug,
-        title: a.p_title,
-        description: a.p_description,
-        image_url: a.p_image_url,
-        author: a.p_author,
-        body: a.p_body,
-        published_at: new Date().toISOString(),
-        status: a.p_status,
+      const slug = a.p_slug;
+      ORIGINALS.set(slug, {
+        id: a.p_article_id ?? existing?.id ?? `o${ORIGINALS.size + 1}`,
+        slug,
+        title: a.p_title ?? existing?.title,
+        description: a.p_description ?? null,
+        image_url: a.p_image_url ?? null,
+        // Omitted means "leave alone", never "clear it".
+        body: a.p_body?.trim() || existing?.body || "",
+        publisher: a.p_byline?.trim() || existing?.publisher || "Staff Writer",
+        published_at: existing?.published_at ?? new Date().toISOString(),
+        created_at: existing?.created_at ?? new Date().toISOString(),
+        status: a.p_status ?? existing?.status ?? "approved",
         source_type: "original",
-        link: a.p_link,
+        link: a.p_link ?? `https://indeez.world/zine/${slug}`,
+        source_id: null,
+        source_name: null,
+        guid: null,
       });
-      console.log(`  published /zine/${a.p_slug}`);
+      console.log(
+        `  zine_upsert_original /zine/${slug}` +
+          (existing ? " (edit)" : " (new)")
+      );
       json(res, 200, null);
     });
   }

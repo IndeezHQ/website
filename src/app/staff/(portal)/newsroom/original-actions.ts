@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getStaffSession } from "@/lib/staff";
 import { toSlug } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
-import { NOT_DEPLOYED, RPC, explainRpcError } from "@/lib/zine";
+import { RPC, explainRpcError } from "@/lib/zine";
 import { site } from "@/lib/site";
 
 /**
@@ -17,17 +17,16 @@ import { site } from "@/lib/site";
  * so the backend's own default applies and the row and the page cannot
  * disagree by typo.
  *
- * **The body is not yet storable.** `zine_upsert_original` as specified
- * takes no `p_body`, and the schema may have no column for it. Rather than
- * silently dropping what someone wrote, this tries with the body and falls
- * back without it, reporting plainly which happened. The moment the backend
- * adds the parameter, the first attempt starts succeeding and the fallback
- * stops being reached. See ZINE_CONTRACT.md.
+ * Two of the arguments below behave as "leave it alone" when omitted rather
+ * than "clear it", which is what makes editing safe:
+ *
+ *   p_body    an edit saved from a form that never loaded the body keeps
+ *             the article rather than silently emptying it
+ *   p_byline  a sub fixing a typo does not quietly take the credit
  */
 
 export type PublishResult =
-  | { ok: true; slug: string; url: string; bodySaved: boolean }
-  | { ok: false; error: string };
+  { ok: true; slug: string; url: string } | { ok: false; error: string };
 
 export async function publishOriginal(
   _previous: PublishResult | null,
@@ -53,29 +52,21 @@ export async function publishOriginal(
     String(form.get("slug") ?? "").trim() ||
     toSlug(title, articleId || crypto.randomUUID());
 
-  const base = {
+  const byline = String(form.get("byline") ?? "").trim();
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(RPC.upsertOriginal, {
     p_title: title,
     p_slug: slug,
     p_description: String(form.get("description") ?? "").trim() || null,
     p_image_url: String(form.get("image_url") ?? "").trim() || null,
     p_status: String(form.get("status") ?? "approved"),
-    ...(articleId ? { p_article_id: articleId } : {}),
-  };
-
-  const supabase = await createClient();
-
-  // PostgREST matches named arguments, so an unknown one is not ignored:
-  // the whole call fails to resolve and comes back as PGRST202.
-  let bodySaved = true;
-  let { error } = await supabase.rpc(RPC.upsertOriginal, {
-    ...base,
     p_body: body,
+    // Omitted rather than nulled: null would mean "no byline given", and on
+    // an edit that keeps whatever is already there, which is what we want.
+    ...(byline ? { p_byline: byline } : {}),
+    ...(articleId ? { p_article_id: articleId } : {}),
   });
-
-  if (error?.code === NOT_DEPLOYED) {
-    bodySaved = false;
-    ({ error } = await supabase.rpc(RPC.upsertOriginal, base));
-  }
 
   if (error) {
     console.error("zine_upsert_original failed:", error.message);
@@ -84,5 +75,5 @@ export async function publishOriginal(
 
   revalidatePath(`/zine/${slug}`);
   revalidatePath("/staff/newsroom");
-  return { ok: true, slug, url: `${site.url}/zine/${slug}`, bodySaved };
+  return { ok: true, slug, url: `${site.url}/zine/${slug}` };
 }

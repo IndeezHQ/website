@@ -21,11 +21,16 @@ import type { ArticleStatus } from "@/lib/zine";
 
 export const metadata = { title: "Newsroom" };
 
-const TABS: { status: ArticleStatus; label: string }[] = [
-  { status: "approved", label: "Live" },
-  { status: "featured", label: "Featured" },
-  { status: "pending", label: "Pending" },
-  { status: "hidden", label: "Hidden" },
+/**
+ * "Live" is what is actually in the app, which is approved and featured
+ * together. It was two tabs only because the RPC took a single status; it
+ * now takes an array, so the view can match what a reader sees.
+ */
+const TABS: { key: string; label: string; statuses: ArticleStatus[] }[] = [
+  { key: "live", label: "Live", statuses: ["approved", "featured"] },
+  { key: "featured", label: "Featured", statuses: ["featured"] },
+  { key: "pending", label: "Pending", statuses: ["pending"] },
+  { key: "hidden", label: "Hidden", statuses: ["hidden"] },
 ];
 
 type Props = {
@@ -49,10 +54,14 @@ const EMPTY: Record<string, { title: string; body: string }> = {
 
 export default async function NewsroomPage({ searchParams }: Props) {
   const params = await searchParams;
-  const status = isStatus(params.status) ? params.status : "approved";
+  const tab = TABS.find((t) => t.key === params.status) ?? TABS[0];
 
   const [page, counts] = await Promise.all([
-    getQueue({ status, sourceType: null, cursor: params.cursor ?? null }),
+    getQueue({
+      statuses: tab.statuses,
+      sourceType: null,
+      cursor: params.cursor ?? null,
+    }),
     getZineCounts(),
   ]);
 
@@ -82,13 +91,17 @@ export default async function NewsroomPage({ searchParams }: Props) {
       </p>
 
       <nav className="mt-5 flex flex-wrap gap-2">
-        {TABS.map((tab) => {
-          const active = tab.status === status;
-          const count = counts?.[tab.status];
+        {TABS.map((item) => {
+          const active = item.key === tab.key;
+          // A tab over two statuses shows their sum, which is the number a
+          // person would get by counting what is in the app.
+          const count = counts
+            ? item.statuses.reduce((n, s) => n + counts[s], 0)
+            : undefined;
           return (
             <Link
-              key={tab.status}
-              href={`/staff/newsroom?status=${tab.status}`}
+              key={item.key}
+              href={`/staff/newsroom?status=${item.key}`}
               aria-current={active ? "page" : undefined}
               className={`rounded-full border px-4 py-2 text-xs transition-colors ${
                 active
@@ -96,7 +109,7 @@ export default async function NewsroomPage({ searchParams }: Props) {
                   : "border-line text-muted hover:border-fg/30 hover:text-fg"
               }`}
             >
-              {tab.label}
+              {item.label}
               {count !== undefined && (
                 <span className="text-faint ml-1.5">{count}</span>
               )}
@@ -111,7 +124,7 @@ export default async function NewsroomPage({ searchParams }: Props) {
         <Notice
           title="Nothing here"
           body={
-            status === "pending"
+            tab.key === "pending"
               ? "Nothing is waiting, which is what auto approve is meant to look like."
               : "No articles with this status."
           }
@@ -126,7 +139,7 @@ export default async function NewsroomPage({ searchParams }: Props) {
 
           {page.nextCursor && (
             <Link
-              href={`/staff/newsroom?status=${status}&cursor=${encodeURIComponent(page.nextCursor)}`}
+              href={`/staff/newsroom?status=${tab.key}&cursor=${encodeURIComponent(page.nextCursor)}`}
               className="border-line hover:border-fg/30 mt-6 inline-block rounded-full border px-5 py-2.5 text-xs transition-colors"
             >
               Older
@@ -148,7 +161,3 @@ function Notice({ title, body }: { title: string; body: string }) {
     </div>
   );
 }
-
-const isStatus = (v: unknown): v is ArticleStatus =>
-  typeof v === "string" &&
-  ["pending", "approved", "hidden", "featured"].includes(v);

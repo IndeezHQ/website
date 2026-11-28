@@ -26,7 +26,7 @@ Phase 1 (auth and the account portal) is next.
 - **React 19** · **TypeScript**
 - **Tailwind CSS v4**
 - **Supabase** — `@supabase/ssr` for cookie-based sessions
-- **Vitest** · **Testing Library** — 263 tests
+- **Vitest** · **Testing Library** — 268 tests
 - **Prettier** · **ESLint**
 
 Requires **Node 22.13+**. See [Running locally](#running-locally).
@@ -188,7 +188,7 @@ npm run verify
 
 ### What is covered
 
-263 tests across 28 files, using Vitest and Testing Library.
+268 tests across 28 files, using Vitest and Testing Library.
 
 | Area                         | What it guards                                                                                                                                                                                                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -312,12 +312,17 @@ node scripts/zine-stub.mjs
 NEXT_PUBLIC_SUPABASE_URL=http://localhost:54400 NEXT_PUBLIC_SUPABASE_ANON_KEY=stub-key npm run dev
 ```
 
-Originals are written in the portal and served publicly at `/zine/<slug>`,
+Originals are written and edited in the portal and served publicly at
+`/zine/<slug>`,
 which is the address stored on the article and handed to the mobile app, so
 **a published slug can never change**. See `src/lib/slug.ts`.
 
 That prose is Markdown from the database rather than from the repo, so raw
 HTML stays off: `tests/integrity/markdown` fails if anything turns it on.
+
+On an edit, an omitted body or byline means "leave it alone", never "clear
+it", so saving a title fix from a form that never loaded the body cannot
+empty the article, and a sub fixing a typo does not take the credit.
 
 Shared field and RPC names live in `src/lib/zine.ts` and are mirrored in
 `../ZINE_CONTRACT.md`, which the backend and mobile repos read too.

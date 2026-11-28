@@ -7,6 +7,7 @@ import {
   RPC,
   type ArticleSourceType,
   type ArticleStatus,
+  type OriginalDraft,
   type QueueArticle,
 } from "./zine";
 
@@ -34,17 +35,25 @@ export type ZineCounts = Record<ArticleStatus, number> | null;
  * back-dating an item must not be able to bury it below the fold.
  */
 export async function getQueue(options: {
-  status?: ArticleStatus | null;
+  /** One or more statuses. Null or empty means every status. */
+  statuses?: ArticleStatus[] | null;
   sourceType?: ArticleSourceType | null;
   cursor?: string | null;
 }): Promise<QueuePage> {
   if (!isConfigured()) return { ok: false, reason: "unconfigured" };
 
+  const statuses = options.statuses?.length ? options.statuses : null;
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc(RPC.listQueue, {
-    // Explicit null means every status. The RPC defaults to pending, which
-    // is almost always empty now that sources auto approve.
-    p_status: options.status ?? null,
+    /*
+     * Both sent explicitly. `p_status` defaults to 'pending' in the RPC,
+     * which is almost always empty now that sources auto approve, so
+     * leaving it out would quietly show a blank page. `p_statuses` wins
+     * when given, and null for both means everything.
+     */
+    p_status: null,
+    p_statuses: statuses,
     p_source_type: options.sourceType ?? null,
     p_limit: PAGE_SIZE,
     p_cursor: options.cursor ?? null,
@@ -94,6 +103,49 @@ export async function getZineCounts(): Promise<ZineCounts> {
     approved: count(zine.approved),
     featured: count(zine.featured),
     hidden: count(zine.hidden),
+  };
+}
+
+/**
+ * One original, loaded for editing.
+ *
+ * Goes through the queue RPC, which returns `body`, rather than reading the
+ * table: `authenticated` can select only approved and featured rows, and a
+ * draft an editor wants back may be neither.
+ */
+export async function getOriginalForEdit(
+  id: string
+): Promise<OriginalDraft | null> {
+  if (!isConfigured()) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(RPC.listQueue, {
+    p_status: null,
+    p_statuses: null,
+    p_source_type: "original",
+    p_limit: PAGE_SIZE,
+    p_cursor: null,
+  });
+
+  if (error) {
+    console.error("zine_list_queue failed:", error.message);
+    return null;
+  }
+
+  const row = (data ?? []).find(
+    (r: Record<string, unknown>) => String(r.id ?? "") === id
+  );
+  if (!row) return null;
+
+  return {
+    id: String(row.id),
+    title: String(row.title ?? ""),
+    slug: asText(row.slug),
+    description: asText(row.description),
+    image_url: asText(row.image_url),
+    publisher: asText(row.publisher),
+    status: isStatus(row.status) ? row.status : "pending",
+    body: typeof row.body === "string" ? row.body : "",
   };
 }
 

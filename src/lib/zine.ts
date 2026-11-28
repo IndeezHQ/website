@@ -32,9 +32,16 @@ export const PUBLIC_STATUSES: ArticleStatus[] = ["approved", "featured"];
  * to follow the link. Leaving `body` off the type means the rule cannot be
  * broken by a component that simply did not know about it.
  *
- * Note there is no `author` either. The schema has `author_user_id`, and for
- * an original the writer's display name is carried in `publisher`, which is
- * the same field a fed article uses for its publication.
+ * The database now agrees: a CHECK constraint stops a feed row carrying a
+ * body at all, so the rule is held in both places. This type stops one being
+ * rendered; the constraint stops one being stored. `zine_list_queue` does
+ * return `body` now, for loading an original into the editor, and that is
+ * read through `OriginalDraft` below rather than widened into this type.
+ *
+ * Note there is no `author` either. The schema has `author_user_id`, set
+ * from `auth.uid()` by the RPC, and for an original the writer's display
+ * name is carried in `publisher`, the same field a fed article uses for its
+ * publication.
  */
 export type QueueArticle = {
   id: string;
@@ -80,6 +87,22 @@ export type ZineSource = {
   /** ok, blocked or error. Null before the first fetch. */
   last_status: string | null;
   last_error: string | null;
+};
+
+/**
+ * An original loaded for editing. The only shape that carries a body, which
+ * is the point: everything else in the newsroom is deliberately unable to.
+ */
+export type OriginalDraft = {
+  id: string;
+  title: string;
+  slug: string | null;
+  description: string | null;
+  image_url: string | null;
+  /** The byline. Stored in `publisher`, as originals always have been. */
+  publisher: string | null;
+  status: ArticleStatus;
+  body: string;
 };
 
 export const SOURCE_STATUS_LABEL: Record<string, string> = {
