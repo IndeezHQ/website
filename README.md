@@ -26,7 +26,7 @@ Phase 1 (auth and the account portal) is next.
 - **React 19** · **TypeScript**
 - **Tailwind CSS v4**
 - **Supabase** — `@supabase/ssr` for cookie-based sessions
-- **Vitest** · **Testing Library** — 216 tests
+- **Vitest** · **Testing Library** — 236 tests
 - **Prettier** · **ESLint**
 
 Requires **Node 22.13+**. See [Running locally](#running-locally).
@@ -87,12 +87,14 @@ docs/
 └── BRAND_ASSETS.md        # how the logo, videos and textures are produced
 media-source/videos/       # uncropped screen recordings. Masters, not served
 scripts/check-copy.mjs     # fails the build on em and en dashes in copy
+scripts/zine-stub.mjs      # stands in for the staff RPCs until they exist
 tests/
 ├── helpers/               # font cmap reader, next/font stub
 └── integrity/             # routes, headings, legal documents
 src/
 ├── app/
 │   ├── (marketing)/       # landing, about, legal documents, sign in, sign up
+│   ├── staff/             # internal portal, gated on users.is_staff
 │   ├── song/[id]/         # shared song links: page + per song preview image
 │   ├── playlist/[id]/     # shared playlist links, same shape
 │   ├── join/              # page co-management invite landing
@@ -186,16 +188,18 @@ npm run verify
 
 ### What is covered
 
-216 tests across 22 files, using Vitest and Testing Library.
+236 tests across 25 files, using Vitest and Testing Library.
 
-| Area                        | What it guards                                                                                                                                                                                                                                                                             |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tests/integrity/routes`    | Every internal link resolves to a real page, every anchor to a real element, every asset to a file in `public/`, and every redirect to a page that exists.                                                                                                                                 |
-| `tests/integrity/headings`  | Every heading uses only characters the Indeez face can draw, read live from the font's `cmap` table.                                                                                                                                                                                       |
-| `tests/integrity/og-images` | Every link preview image actually renders. Satori has rules the compiler knows nothing about, and the playlist card shipped broken because of one.                                                                                                                                         |
-| `tests/integrity/legal`     | The four documents exist, are not truncated, carry their effective dates, use the right contact address, and still contain the three Terms clauses the landing page cites by number.                                                                                                       |
-| `src/lib/site.test.ts`      | The store-link flag tracks the URLs, the five account types match the backend, nav destinations are unique.                                                                                                                                                                                |
-| `src/components/*.test.tsx` | Behaviour, not snapshots: the header logo hides on the landing page only, videos stay `preload="none"` until observed, reduced-motion users get still frames and real controls, the CTA never renders a dead store button, the store badges say "coming soon" rather than linking nowhere. |
+| Area                         | What it guards                                                                                                                                                                                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tests/integrity/routes`     | Every internal link resolves to a real page, every anchor to a real element, every asset to a file in `public/`, and every redirect to a page that exists.                                                                                                                                 |
+| `tests/integrity/headings`   | Every heading uses only characters the Indeez face can draw, read live from the font's `cmap` table.                                                                                                                                                                                       |
+| `tests/integrity/og-images`  | Every link preview image actually renders. Satori has rules the compiler knows nothing about, and the playlist card shipped broken because of one.                                                                                                                                         |
+| `tests/integrity/legal`      | The four documents exist, are not truncated, carry their effective dates, use the right contact address, and still contain the three Terms clauses the landing page cites by number.                                                                                                       |
+| `src/lib/staff.test.ts`      | The staff gate: signed out, signed in but not staff, and the case that matters most, a check that fails must deny loudly rather than quietly resolving to "not staff".                                                                                                                     |
+| `src/lib/zine-queue.test.ts` | The newsroom queue, including that a publisher's `body` can never reach the page even when the row carries one.                                                                                                                                                                            |
+| `src/lib/site.test.ts`       | The store-link flag tracks the URLs, the five account types match the backend, nav destinations are unique.                                                                                                                                                                                |
+| `src/components/*.test.tsx`  | Behaviour, not snapshots: the header logo hides on the landing page only, videos stay `preload="none"` until observed, reduced-motion users get still frames and real controls, the CTA never renders a dead store button, the store badges say "coming soon" rather than linking nowhere. |
 
 These are chosen to catch the things that actually broke during the build. The
 route test exists because `/sign-in` shipped as a 404 for a while: a missing
@@ -265,6 +269,39 @@ pull request and every push to `main`.
 > protection rule in GitHub: Settings, Branches, add a rule for `main`,
 > require the **Verify and build** status check to pass. That is the only
 > part of this that cannot be committed to the repo.
+
+---
+
+## The staff portal
+
+`/staff` is the Indeez team's internal portal: app KPIs, release health, and
+the Newsroom where the Zine's feed is curated. It is **`/staff`, never
+`/admin`**, because the product already has org admins who are something else
+entirely.
+
+The gate is `public.users.is_staff`, checked server side in
+`src/app/staff/(portal)/layout.tsx`. Signed out redirects to sign in; signed
+in but not staff gets a 404 rather than a refusal, so the portal does not
+confirm to a stranger that it is there.
+
+**That layout is not the security boundary.** Every staff read and write runs
+as the signed in user against RLS and the backend's staff RPCs. There is no
+service role client in this repo. If the layout check were somehow skipped,
+the pages behind it would render empty rather than leak.
+
+While the backend RPCs do not exist, every page says so rather than showing
+an empty list, and a stub is included for working on it:
+
+```bash
+node scripts/zine-stub.mjs
+```
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=http://localhost:54400 NEXT_PUBLIC_SUPABASE_ANON_KEY=stub-key npm run dev
+```
+
+Shared field and RPC names live in `src/lib/zine.ts` and are mirrored in
+`../ZINE_CONTRACT.md`, which the backend and mobile repos read too.
 
 ---
 

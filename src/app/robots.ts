@@ -9,13 +9,17 @@ import { site } from "@/lib/site";
  *
  * /join is disallowed for a different reason. Its query string carries an
  * invite token, and a crawled invite URL is an invite sitting in an index.
+ *
+ * /staff is the internal portal. It is gated server side and every page is
+ * noindex anyway, but there is no reason to spend crawl budget discovering
+ * a door nobody outside the team should be trying.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/sign-in", "/sign-up", "/join"],
+      disallow: ["/sign-in", "/sign-up", "/join", "/staff"],
     },
     sitemap: `${site.url}/sitemap.xml`,
     host: site.url,
