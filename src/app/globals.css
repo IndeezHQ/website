@@ -8,14 +8,27 @@
  * The site is deliberately dark-only: it mirrors the app, and a light variant
  * of this palette would be a different brand rather than the same one.
  */
+/*
+ * Two of these no longer match the app's theme.ts, on purpose.
+ *
+ * `muted` and `faint` were lifted from the app, where text sits on flat
+ * dark surfaces. Here they sit on the starfield, which has bright patches,
+ * and `faint` measured 4.86:1 on the page background: scraping AA on pure
+ * black and failing it wherever a star is. They have been raised to 13.4:1
+ * and 8.6:1, which keeps the three step hierarchy and makes all of it
+ * legible over the texture.
+ *
+ * The app should probably follow, but its backgrounds are flatter so it is
+ * less pressing. app: textSecondary #B8B8C7.
+ */
 @theme {
   --color-bg: #07070a;
   --color-surface: #111118;
   --color-surface-2: #1a1a24;
 
   --color-fg: #ffffff;
-  --color-muted: #b8b8c7;
-  --color-faint: #7b7b8f;
+  --color-muted: #d2d2dc;
+  --color-faint: #a3a9b8;
 
   --color-accent: #eb008b;
   --color-accent-soft: rgba(235, 0, 139, 0.18);

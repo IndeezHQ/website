@@ -23,3 +23,23 @@ describe("ComingSoon", () => {
     ).toMatch(/^mailto:/);
   });
 });
+
+describe("the staff way in", () => {
+  it("is absent unless the page asks for it", () => {
+    render(<ComingSoon title="T" body="B" />);
+    expect(
+      screen.queryByRole("link", { name: /staff access/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it("points at the staff sign in when it is asked for", () => {
+    // The team has to be able to find the portal without it being an
+    // invitation. The link reveals nothing: the gate is server side, and a
+    // non-staff account that follows it gets a 404.
+    render(<ComingSoon title="T" body="B" staffLink />);
+    expect(screen.getByRole("link", { name: /staff access/i })).toHaveAttribute(
+      "href",
+      "/staff/sign-in"
+    );
+  });
+});

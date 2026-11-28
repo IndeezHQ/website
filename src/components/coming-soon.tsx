@@ -13,7 +13,24 @@ import { site } from "@/lib/site";
  * Both are marked noindex by their pages: a coming-soon page ranking for
  * "Indeez sign in" would be worse than no page at all.
  */
-export function ComingSoon({ title, body }: { title: string; body: string }) {
+export function ComingSoon({
+  title,
+  body,
+  staffLink = false,
+}: {
+  title: string;
+  body: string;
+  /**
+   * Shows the way in to the staff portal.
+   *
+   * It has to be findable by the team without being an invitation to
+   * everyone else, and the sign in page is where someone looking to sign in
+   * already is. Nothing is revealed by it: the portal is gated server side
+   * and a non-staff account that follows it gets a 404, so the link costs
+   * nothing beyond admitting a staff area exists.
+   */
+  staffLink?: boolean;
+}) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col items-start px-5 py-24 sm:px-8 sm:py-32">
       <p className="border-line text-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs tracking-wide">
@@ -42,6 +59,14 @@ export function ComingSoon({ title, body }: { title: string; body: string }) {
         >
           Talk to us
         </a>
+        {staffLink && (
+          <Link
+            href="/staff/sign-in"
+            className="border-volt text-volt hover:bg-volt/10 rounded-full border px-6 py-3 text-sm font-medium transition-colors"
+          >
+            Staff access
+          </Link>
+        )}
       </div>
 
       <div className="mt-8">

@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 export default function SignInPage() {
   return (
     <ComingSoon
+      staffLink
       title="Signing in on the web is on its way"
       body="Accounts live in the Indeez app for now. Web sign in is the next thing being built, along with password resets and account settings."
     />
