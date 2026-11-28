@@ -22,12 +22,18 @@ export default function PerformancePage() {
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <KpiTile
+          icon="crashes"
           label="Crashes, last 24 hours"
           waitingOn="Open Sentry, react-native"
           href={SENTRY}
         />
-        <KpiTile label="Latest app version" waitingOn="Needs the EAS API" />
         <KpiTile
+          icon="version"
+          label="Latest app version"
+          waitingOn="Needs the EAS API"
+        />
+        <KpiTile
+          icon="release"
           label="TestFlight and Play status"
           waitingOn="What is live, what is in review"
         />

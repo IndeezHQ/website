@@ -19,11 +19,28 @@ export default function AppStatsPage() {
       </p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <KpiTile label="Total users" waitingOn="Needs the KPI RPC" />
-        <KpiTile label="Accounts created" waitingOn="Today, 7 day, 30 day" />
-        <KpiTile label="Songs uploaded" waitingOn="Needs the KPI RPC" />
-        <KpiTile label="Plays" waitingOn="Tracked already, in play_events" />
         <KpiTile
+          icon="users"
+          label="Total users"
+          waitingOn="Needs the KPI RPC"
+        />
+        <KpiTile
+          icon="accounts"
+          label="Accounts created"
+          waitingOn="Today, 7 day, 30 day"
+        />
+        <KpiTile
+          icon="songs"
+          label="Songs uploaded"
+          waitingOn="Needs the KPI RPC"
+        />
+        <KpiTile
+          icon="plays"
+          label="Plays"
+          waitingOn="Tracked already, in play_events"
+        />
+        <KpiTile
+          icon="shares"
           label="Shares"
           waitingOn="Not tracked yet. Needs instrumentation first"
         />
