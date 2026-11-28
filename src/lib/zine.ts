@@ -58,6 +58,42 @@ export type QueueArticle = {
 };
 
 /**
+ * A publication the Zine pulls from.
+ *
+ * `auto_approve` is the lever that matters. It defaults on, per source, so
+ * ingested articles go live immediately. When a publication starts posting
+ * syndicated filler, turning it off here gates that one source without a
+ * deploy and without touching the others.
+ *
+ * `enabled` is the blunter instrument: off means stop fetching at all.
+ */
+export type ZineSource = {
+  id: string;
+  name: string;
+  country: string | null;
+  feed_url: string | null;
+  /** How it is pulled. "manual" means no automated fetch is possible. */
+  kind: string | null;
+  enabled: boolean;
+  auto_approve: boolean;
+  last_fetched_at: string | null;
+  /** ok, blocked or error. Null before the first fetch. */
+  last_status: string | null;
+  last_error: string | null;
+};
+
+export const SOURCE_STATUS_LABEL: Record<string, string> = {
+  ok: "Fetching",
+  blocked: "Blocked",
+  error: "Failing",
+};
+
+/** A source that cannot be fetched automatically, however it is configured. */
+export function isManualOnly(source: ZineSource): boolean {
+  return source.kind === "manual" || source.last_status === "blocked";
+}
+
+/**
  * Everything the portal calls. All `zine_` prefixed so the surface groups
  * together in the schema; `app_stats` is shared with the dashboard.
  *

@@ -75,6 +75,57 @@ const ARTICLES = [
 
 const ORIGINALS = new Map();
 
+const SOURCES = [
+  {
+    id: "s1",
+    name: "The Quietus",
+    country: "UK",
+    kind: "rss",
+    feed_url: "https://thequietus.com/feed",
+    enabled: true,
+    auto_approve: true,
+    last_fetched_at: new Date(Date.now() - 2 * 3600e3).toISOString(),
+    last_status: "ok",
+    last_error: null,
+  },
+  {
+    id: "s2",
+    name: "Loud And Quiet",
+    country: "UK",
+    kind: "rss",
+    feed_url: "https://loudandquiet.com/feed",
+    enabled: true,
+    auto_approve: true,
+    last_fetched_at: new Date(Date.now() - 5 * 3600e3).toISOString(),
+    last_status: "ok",
+    last_error: null,
+  },
+  {
+    id: "s3",
+    name: "Under The Radar",
+    country: "US",
+    kind: "manual",
+    feed_url: null,
+    enabled: false,
+    auto_approve: false,
+    last_fetched_at: null,
+    last_status: "blocked",
+    last_error: "403 from the publisher. Automated fetch is refused.",
+  },
+  {
+    id: "s4",
+    name: "Bandcamp Daily",
+    country: "US",
+    kind: "rss",
+    feed_url: "https://daily.bandcamp.com/feed",
+    enabled: true,
+    auto_approve: false,
+    last_fetched_at: new Date(Date.now() - 26 * 3600e3).toISOString(),
+    last_status: "error",
+    last_error: "Timed out after 30s",
+  },
+];
+
 const json = (res, code, body) => {
   res.writeHead(code, {
     "content-type": "application/json",
@@ -98,6 +149,51 @@ createServer((req, res) => {
           (p_source_type == null || a.source_type === p_source_type)
       );
       json(res, 200, rows);
+    });
+  }
+
+  if (url.pathname === "/rest/v1/rpc/zine_list_sources") {
+    return json(res, 200, SOURCES);
+  }
+
+  if (url.pathname === "/rest/v1/rpc/zine_source_set_enabled") {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    return req.on("end", () => {
+      const { p_source_id, p_enabled } = JSON.parse(raw || "{}");
+      const row = SOURCES.find((x) => x.id === p_source_id);
+      if (row) row.enabled = p_enabled;
+      console.log(`  zine_source_set_enabled(${p_source_id}, ${p_enabled})`);
+      json(res, 200, null);
+    });
+  }
+
+  if (url.pathname === "/rest/v1/rpc/zine_source_upsert") {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    return req.on("end", () => {
+      const a = JSON.parse(raw || "{}");
+      if (a.p_source_id) {
+        const row = SOURCES.find((x) => x.id === a.p_source_id);
+        if (!row) return json(res, 400, { message: "source_not_found" });
+        if ("p_auto_approve" in a) row.auto_approve = a.p_auto_approve;
+        console.log(`  zine_source_upsert(${a.p_source_id}) updated`);
+      } else {
+        SOURCES.push({
+          id: `s${SOURCES.length + 1}`,
+          name: a.p_name,
+          country: a.p_country ?? null,
+          kind: a.p_kind ?? "rss",
+          feed_url: a.p_feed_url ?? null,
+          enabled: a.p_enabled ?? true,
+          auto_approve: a.p_auto_approve ?? false,
+          last_fetched_at: null,
+          last_status: null,
+          last_error: null,
+        });
+        console.log(`  zine_source_upsert created ${a.p_name}`);
+      }
+      json(res, 200, null);
     });
   }
 

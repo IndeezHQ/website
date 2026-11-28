@@ -60,12 +60,20 @@ export default async function NewsroomPage({ searchParams }: Props) {
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight">Newsroom</h2>
-        <Link
-          href="/staff/newsroom/original"
-          className="border-line hover:border-fg/30 rounded-full border px-4 py-2 text-xs transition-colors"
-        >
-          Write an original
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/staff/newsroom/sources"
+            className="border-line hover:border-fg/30 rounded-full border px-4 py-2 text-xs transition-colors"
+          >
+            Sources
+          </Link>
+          <Link
+            href="/staff/newsroom/original"
+            className="border-line hover:border-fg/30 rounded-full border px-4 py-2 text-xs transition-colors"
+          >
+            Write an original
+          </Link>
+        </div>
       </div>
 
       <p className="text-muted mt-2 max-w-2xl text-sm leading-relaxed">

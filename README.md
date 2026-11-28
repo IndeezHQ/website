@@ -26,7 +26,7 @@ Phase 1 (auth and the account portal) is next.
 - **React 19** · **TypeScript**
 - **Tailwind CSS v4**
 - **Supabase** — `@supabase/ssr` for cookie-based sessions
-- **Vitest** · **Testing Library** — 257 tests
+- **Vitest** · **Testing Library** — 263 tests
 - **Prettier** · **ESLint**
 
 Requires **Node 22.13+**. See [Running locally](#running-locally).
@@ -188,7 +188,7 @@ npm run verify
 
 ### What is covered
 
-257 tests across 27 files, using Vitest and Testing Library.
+263 tests across 28 files, using Vitest and Testing Library.
 
 | Area                         | What it guards                                                                                                                                                                                                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -288,6 +288,12 @@ confirm to a stranger that it is there.
 as the signed in user against RLS and the backend's staff RPCs. There is no
 service role client in this repo. If the layout check were somehow skipped,
 the pages behind it would render empty rather than leak.
+
+`/staff/newsroom/sources` lists the publications and carries the two switches
+that matter. **Pausing** stops a source being fetched at all. **Sending it to
+pending** keeps reading it but holds each article back for someone to look
+at, which is the one to reach for when a publication is still worth following
+but has started posting filler.
 
 **Sources auto approve.** Ingested articles go live immediately, per source,
 so the pending queue is empty almost all of the time. The newsroom's daily
