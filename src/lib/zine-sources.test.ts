@@ -109,13 +109,30 @@ describe("getSources", () => {
 });
 
 describe("isManualOnly", () => {
-  it("covers both the configured case and the discovered one", async () => {
+  it("reads the two states the schema can actually hold", async () => {
+    // There is no "manual" kind: the check constraint allows rss and atom
+    // and nothing else. A publication that refuses robots is recorded by
+    // being switched off, which is how Under the Radar is seeded.
     const { isManualOnly } = await import("./zine");
 
-    // Declared as manual.
-    expect(isManualOnly({ ...base, kind: "manual" })).toBe(true);
-    // Or found out the hard way, which is what Under the Radar does.
+    expect(isManualOnly({ ...base, enabled: false })).toBe(true);
     expect(isManualOnly({ ...base, last_status: "blocked" })).toBe(true);
     expect(isManualOnly(base)).toBe(false);
+  });
+});
+
+describe("what the add form may send", () => {
+  it("offers only the two kinds the database will accept", async () => {
+    // An earlier version offered "manual", which the check constraint on
+    // zine_sources.kind would have rejected outright.
+    const { readFileSync } = await import("node:fs");
+    const form = readFileSync(
+      "src/app/staff/(portal)/newsroom/sources/add-source-form.tsx",
+      "utf8"
+    );
+    const kinds = [...form.matchAll(/<option value="([^"]+)"/g)].map(
+      (m) => m[1]
+    );
+    expect(kinds).toEqual(["rss", "atom"]);
   });
 });

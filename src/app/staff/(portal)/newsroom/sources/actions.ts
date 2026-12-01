@@ -80,23 +80,23 @@ export async function addSource(
   if (!name) return { ok: false, error: "A name is needed" };
 
   const feedUrl = String(form.get("feed_url") ?? "").trim();
-  const kind = String(form.get("kind") ?? "rss");
+  // Not null in the schema, so this is a database error if it slips past.
+  if (!feedUrl) return { ok: false, error: "A feed address is needed" };
 
-  // A manual source has nothing to fetch, so a feed address is only
-  // required of the kinds that are actually pulled.
-  if (kind !== "manual" && !feedUrl) {
-    return { ok: false, error: "A feed address is needed" };
+  // The check constraint allows these two and nothing else.
+  const kind = String(form.get("kind") ?? "rss");
+  if (kind !== "rss" && kind !== "atom") {
+    return { ok: false, error: "A feed is either RSS or Atom" };
   }
 
   return callAsStaff(RPC.sourceUpsert, {
     p_name: name,
-    p_feed_url: feedUrl || null,
+    p_feed_url: feedUrl,
     p_country: String(form.get("country") ?? "").trim() || null,
     p_kind: kind,
-    // New sources start gated. Auto approve is the default the backend
-    // chose for publications we already trust; one nobody has read yet
-    // should be looked at first.
+    // New sources start gated. Auto approve suits a publication we already
+    // trust; one nobody has read yet should be looked at first.
     p_auto_approve: false,
-    p_enabled: kind !== "manual",
+    p_enabled: true,
   });
 }

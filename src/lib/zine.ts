@@ -79,7 +79,7 @@ export type ZineSource = {
   name: string;
   country: string | null;
   feed_url: string | null;
-  /** How it is pulled. "manual" means no automated fetch is possible. */
+  /** How it is parsed. The schema allows "rss" or "atom" and nothing else. */
   kind: string | null;
   enabled: boolean;
   auto_approve: boolean;
@@ -111,9 +111,16 @@ export const SOURCE_STATUS_LABEL: Record<string, string> = {
   error: "Failing",
 };
 
-/** A source that cannot be fetched automatically, however it is configured. */
+/**
+ * A source nothing can fetch for us.
+ *
+ * There is no "manual" kind: the schema's check constraint allows only rss
+ * and atom, and a publication that refuses robots is recorded by being
+ * switched off. Under the Radar is the live example, 403ing every automated
+ * request, and it is seeded disabled with the reason in its notes.
+ */
 export function isManualOnly(source: ZineSource): boolean {
-  return source.kind === "manual" || source.last_status === "blocked";
+  return source.last_status === "blocked" || !source.enabled;
 }
 
 /**

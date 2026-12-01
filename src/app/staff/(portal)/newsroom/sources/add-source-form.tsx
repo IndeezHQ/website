@@ -7,9 +7,13 @@ import { addSource, type AddSourceResult } from "./actions";
 /**
  * Adding a publication.
  *
- * A manual source has no feed to fetch, so the address field goes away
- * rather than sitting there required and unfillable. Under the Radar blocks
- * automated fetching, which is what that kind exists for.
+ * Only rss and atom, because that is all the schema's check constraint
+ * allows, and a feed address is always required because the column is not
+ * null. An earlier version of this form offered a "manual" kind with no
+ * address, which the database would have rejected outright.
+ *
+ * A publication that refuses automated fetching is not a kind of source, it
+ * is a source that is switched off. Add it here, then pause it.
  */
 
 const field =
@@ -17,7 +21,6 @@ const field =
 const label = "text-muted block text-xs tracking-wide uppercase";
 
 export function AddSourceForm() {
-  const [kind, setKind] = useState("rss");
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<
     AddSourceResult | null,
@@ -56,31 +59,27 @@ export function AddSourceForm() {
       </label>
 
       <label className={label}>
-        How it is pulled
+        Feed format
         <select
           name="kind"
-          value={kind}
-          onChange={(e) => setKind(e.target.value)}
+          defaultValue="rss"
           className={`${field} normal-case`}
         >
-          <option value="rss">RSS feed</option>
-          <option value="atom">Atom feed</option>
-          <option value="manual">Manual, cannot be fetched</option>
+          <option value="rss">RSS</option>
+          <option value="atom">Atom</option>
         </select>
       </label>
 
-      {kind !== "manual" && (
-        <label className={label}>
-          Feed address
-          <input
-            name="feed_url"
-            type="url"
-            required
-            placeholder="https://"
-            className={`${field} normal-case`}
-          />
-        </label>
-      )}
+      <label className={label}>
+        Feed address
+        <input
+          name="feed_url"
+          type="url"
+          required
+          placeholder="https://"
+          className={`${field} normal-case`}
+        />
+      </label>
 
       <p className="text-faint text-xs sm:col-span-2">
         New sources go to the pending queue rather than publishing straight
