@@ -23,7 +23,14 @@ export type Identity = {
   capacity: number | null;
   avatarKey: string | null;
   bannerKey: string | null;
-  /** owner, admin, editor, or null on your own personal profile. */
+  /**
+   * owner, admin, editor or viewer.
+   *
+   * Never actually null: get_my_identities returns 'owner' for anything
+   * whose user_id is yours, which covers both your personal profile and
+   * any page you created. The type stays nullable because a missing role
+   * should not be read as permission.
+   */
   myRole: string | null;
 };
 
@@ -31,7 +38,7 @@ export type Identity = {
 const CAN_EDIT = ["owner", "admin", "editor"];
 
 export function canEdit(identity: Identity): boolean {
-  return identity.myRole === null || CAN_EDIT.includes(identity.myRole);
+  return identity.myRole !== null && CAN_EDIT.includes(identity.myRole);
 }
 
 /** How each kind of profile is described in the UI. */

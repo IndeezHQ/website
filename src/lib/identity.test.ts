@@ -32,8 +32,10 @@ describe("canEdit", () => {
     }
   });
 
-  it("allows your own personal profile, which carries no role", () => {
-    expect(canEdit({ ...base, myRole: null })).toBe(true);
+  it("does not treat a missing role as permission", () => {
+    // get_my_identities always returns one, 'owner' for anything you own.
+    // If it ever came back empty that is a fault, not a licence.
+    expect(canEdit({ ...base, myRole: null })).toBe(false);
   });
 
   it("keeps a viewer out of the form", () => {
