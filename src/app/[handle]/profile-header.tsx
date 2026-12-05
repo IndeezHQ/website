@@ -26,13 +26,22 @@ import { SHAPE_STYLE } from "@/lib/theme";
  * and there is no menu to open.
  */
 
+/**
+ * Which header this profile gets.
+ *
+ * Exported because the body below has to agree with it: the photo hero is
+ * a centred column and everything under it has to be centred too, or the
+ * name sits in the middle and the followers line starts at the left.
+ */
+export function usesPhotoHero(profile: ProfileCard): boolean {
+  return !profile.bannerUrl && profile.type === "fan";
+}
+
 export function ProfileHeader({ profile }: { profile: ProfileCard }) {
-  const isFan = profile.type === "fan";
-  // Has a banner, or is a page: layout A. Otherwise the photo hero.
-  return profile.bannerUrl || !isFan ? (
-    <BannerHeader profile={profile} />
-  ) : (
+  return usesPhotoHero(profile) ? (
     <PhotoHero profile={profile} />
+  ) : (
+    <BannerHeader profile={profile} />
   );
 }
 

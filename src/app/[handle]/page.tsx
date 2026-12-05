@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EditLink } from "./edit-link";
-import { ProfileHeader } from "./profile-header";
+import { ProfileHeader, usesPhotoHero } from "./profile-header";
 import { ThemeBackground } from "./theme-background";
 
 import { PROFILE_TYPE_LABEL } from "@/lib/identity";
@@ -81,6 +81,9 @@ export default async function ProfilePage({ params }: Props) {
   if (!profile) notFound();
 
   const { colors, font } = profile.theme;
+  // The hero is a centred column, so what follows it has to be centred
+  // too. The banner header is left aligned and so is its body.
+  const centred = usesPhotoHero(profile);
 
   /*
    * The profile's own colours, set on the wrapper rather than on the
@@ -105,7 +108,11 @@ export default async function ProfilePage({ params }: Props) {
 
         <ProfileHeader profile={profile} />
 
-        <p className="mt-4 flex flex-wrap items-center gap-x-3 text-[13px]">
+        <p
+          className={`mt-4 flex flex-wrap items-center gap-x-3 text-[13px] ${
+            centred ? "justify-center" : ""
+          }`}
+        >
           {profile.verified && (
             <span
               className="rounded-full px-2 py-0.5 tracking-wide uppercase"
@@ -129,13 +136,21 @@ export default async function ProfilePage({ params }: Props) {
         </p>
 
         {profile.bio && (
-          <p className="mt-6 leading-relaxed text-pretty opacity-90">
+          <p
+            className={`mt-6 leading-relaxed text-pretty opacity-90 ${
+              centred ? "text-center" : ""
+            }`}
+          >
             {profile.bio}
           </p>
         )}
 
         {profile.genres.length > 0 && (
-          <ul className="mt-5 flex flex-wrap gap-2">
+          <ul
+            className={`mt-5 flex flex-wrap gap-2 ${
+              centred ? "justify-center" : ""
+            }`}
+          >
             {profile.genres.map((genre) => (
               <li
                 key={genre}
@@ -149,7 +164,7 @@ export default async function ProfilePage({ params }: Props) {
         )}
 
         {profile.website && (
-          <p className="mt-5">
+          <p className={`mt-5 ${centred ? "text-center" : ""}`}>
             <a
               href={profile.website}
               target="_blank"
@@ -179,7 +194,9 @@ export default async function ProfilePage({ params }: Props) {
         </div>
 
         <footer
-          className="mt-14 flex flex-wrap gap-x-5 gap-y-2 border-t pt-6 text-xs opacity-70"
+          className={`mt-14 flex flex-wrap gap-x-5 gap-y-2 border-t pt-6 text-xs opacity-70 ${
+            centred ? "justify-center" : ""
+          }`}
           style={{ borderColor: accentWash(colors.accent) }}
         >
           <Link href="/" className="hover:opacity-100">
