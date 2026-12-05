@@ -23,6 +23,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
+      // New writing lands hourly, so this is the one page worth crawling
+      // more often than the rest of the site.
+      url: `${site.url}/zine`,
+      lastModified,
+      changeFrequency: "hourly",
+      priority: 0.9,
+    },
+    {
       url: `${site.url}/about`,
       lastModified,
       changeFrequency: "monthly",

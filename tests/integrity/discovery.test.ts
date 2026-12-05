@@ -28,6 +28,12 @@ describe("sitemap", () => {
     expect(urls).toContain(`${site.url}/about`);
   });
 
+  it("lists the Zine, which is the page that changes most", () => {
+    const zine = entries.find((e) => e.url === `${site.url}/zine`);
+    expect(zine).toBeDefined();
+    expect(zine?.changeFrequency).toBe("hourly");
+  });
+
   it("lists every published legal document", () => {
     for (const doc of Object.values(legalDocuments)) {
       expect(urls).toContain(`${site.url}/${doc.slug}`);
