@@ -23,7 +23,8 @@ import { createClient } from "@/lib/supabase/client";
  * but not delete, so tidying those up is a backend job.
  */
 
-const MAX_BYTES = 5 * 1024 * 1024;
+/** What each bucket accepts. Rejecting here saves an upload that fails. */
+const MAX_BYTES = { avatars: 5 * 1024 * 1024, banners: 10 * 1024 * 1024 };
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export function ImageField({
@@ -59,8 +60,9 @@ export function ImageField({
       setError("JPEG, PNG or WebP.");
       return;
     }
-    if (file.size > MAX_BYTES) {
-      setError("That is over 5MB. Try a smaller one.");
+    const limit = MAX_BYTES[bucket];
+    if (file.size > limit) {
+      setError(`That is over ${limit / 1024 / 1024}MB. Try a smaller one.`);
       return;
     }
 

@@ -9,15 +9,19 @@ import { site } from "@/lib/site";
 /**
  * Making an account on the web.
  *
- * It creates the account and stops there. A trigger on auth.users writes
- * the `users` row from this metadata, but nothing here creates a profile:
- * that is the app's onboarding, and half-building it on the web would
- * leave people in a state the app then has to reason about. So the web
- * does the part that works on a keyboard, typing an email and choosing a
- * name, and hands over.
+ * Two steps, and both have to happen.
  *
- * Email confirmation is off on this project, so the account is usable
- * immediately and there is no "check your inbox" step to get wrong.
+ * A trigger on auth.users writes the `users` row from the metadata below,
+ * but nothing creates a `profiles` row, and the app does not treat that
+ * as "needs onboarding": it shows a dead end that offers only a sign out
+ * button. The app's own wizard calls `complete_onboarding`, so this does
+ * too. An account created here without it is an account that cannot use
+ * the app.
+ *
+ * `complete_onboarding` needs a session, which `signUp` returns because
+ * email confirmation is off on this project. If that is ever turned on,
+ * signUp stops returning one and this has to move to the first authed
+ * load instead. The code checks rather than assuming.
  */
 
 const field =
@@ -100,13 +104,15 @@ export function SignUpForm() {
       return;
     }
 
-    const { error: signUpError } = await supabase.auth.signUp({
+    const displayName = String(form.get("display_name") ?? "").trim();
+
+    const { data: signUp, error: signUpError } = await supabase.auth.signUp({
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
       options: {
         data: {
           username: handle,
-          display_name: String(form.get("display_name") ?? "").trim(),
+          display_name: displayName,
           account_type: "fan",
         },
       },
@@ -114,6 +120,35 @@ export function SignUpForm() {
 
     if (signUpError) {
       setError(signUpError.message);
+      setBusy(false);
+      return;
+    }
+
+    /*
+     * The account exists but cannot be used until it has a profile. If
+     * there is no session we cannot create one, and sending somebody to
+     * the app in that state drops them on an error whose only option is
+     * to sign out. Better to say so here.
+     */
+    if (!signUp.session) {
+      setError(
+        "Your account was created but needs confirming before we can finish setting it up. Check your email, then sign in."
+      );
+      setBusy(false);
+      return;
+    }
+
+    const { error: onboardError } = await supabase.rpc("complete_onboarding", {
+      p_username: handle,
+      p_account_type: "fan",
+      p_display_name: displayName,
+    });
+
+    if (onboardError) {
+      setError(
+        "Your account was created but your profile was not. Sign in and try again, or tell us at " +
+          site.email.support
+      );
       setBusy(false);
       return;
     }

@@ -142,7 +142,7 @@ export function ProfileForm({ identity }: { identity: Identity }) {
           name="banner_key"
           bucket="banners"
           caption="Banner"
-          hint="Shown at 2:1 and cropped from the centre, so keep the subject middle."
+          hint="Shown at 2:1 and cropped from the centre, so keep the subject middle. Up to 10MB."
           initialKey={identity.bannerKey}
           initialUrl={identity.bannerUrl}
           aspect="2 / 1"
