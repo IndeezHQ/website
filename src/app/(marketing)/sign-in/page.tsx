@@ -25,7 +25,7 @@ export const metadata: Metadata = {
  * double slash is an absolute URL to a browser, so it is refused too.
  */
 function safeNext(raw: string | undefined): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/account";
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
   return raw;
 }
 

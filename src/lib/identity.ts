@@ -50,6 +50,19 @@ export const PROFILE_TYPE_LABEL: Record<string, string> = {
   record_store: "Record store",
 };
 
+/**
+ * Your own profile, as distinct from a page you run.
+ *
+ * Everyone gets a fan profile on signing up and it is the only kind that
+ * can never have team members: `enforce_page_type_on_team_members` refuses
+ * the insert. So the type is not a label here, it is the structural
+ * difference between you and a thing you run.
+ */
+export const isPersonal = (type: string) => type === "fan";
+
+/** Everything that is not you: artist, label, venue, record store. */
+export const isPage = (type: string) => !isPersonal(type);
+
 /** Only venues have a room; only pages have genres worth asking for. */
 export const showsCapacity = (type: string) => type === "venue";
 export const showsGenres = (type: string) =>

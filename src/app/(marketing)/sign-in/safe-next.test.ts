@@ -13,19 +13,19 @@ import { describe, expect, it } from "vitest";
  * disagree, this test is what should be believed.
  */
 function safeNext(raw: string | undefined): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/account";
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
   return raw;
 }
 
 describe("safeNext", () => {
   it("follows a path on this site", () => {
     expect(safeNext("/staff")).toBe("/staff");
-    expect(safeNext("/account/p-1")).toBe("/account/p-1");
+    expect(safeNext("/dashboard/p-1")).toBe("/dashboard/p-1");
   });
 
   it("falls back when nothing was asked for", () => {
-    expect(safeNext(undefined)).toBe("/account");
-    expect(safeNext("")).toBe("/account");
+    expect(safeNext(undefined)).toBe("/dashboard");
+    expect(safeNext("")).toBe("/dashboard");
   });
 
   it("refuses anything that leaves this site", () => {
@@ -36,7 +36,7 @@ describe("safeNext", () => {
       "javascript:alert(1)",
       "mailto:someone@example.com",
     ]) {
-      expect(safeNext(hostile)).toBe("/account");
+      expect(safeNext(hostile)).toBe("/dashboard");
     }
   });
 });

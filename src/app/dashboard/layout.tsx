@@ -16,7 +16,7 @@ import { createClient, isConfigured } from "@/lib/supabase/server";
  */
 
 export const metadata: Metadata = {
-  title: { default: "Your account", template: "%s | Indeez" },
+  title: { default: "Your dashboard", template: "%s | Indeez" },
   robots: { index: false, follow: false },
 };
 
@@ -35,13 +35,15 @@ export default async function AccountLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/sign-in?next=/account");
+  if (!user) redirect("/sign-in?next=/dashboard");
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
       <header className="border-line-soft flex flex-wrap items-baseline justify-between gap-3 border-b pb-5">
-        <Link href="/account" className="hover:opacity-80">
-          <h1 className="font-display text-3xl tracking-tight">Your account</h1>
+        <Link href="/dashboard" className="hover:opacity-80">
+          <h1 className="font-display text-3xl tracking-tight">
+            Your dashboard
+          </h1>
         </Link>
         <div className="text-faint flex items-center gap-4 text-xs">
           <span>{user.email}</span>

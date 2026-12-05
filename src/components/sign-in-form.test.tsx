@@ -12,7 +12,7 @@ describe("SignInForm", () => {
     // It used to read useSearchParams, which kept the whole form out of the
     // server HTML until the bundle loaded. On a sign in page that is a poor
     // thing to do to someone on a slow connection.
-    render(<SignInForm next="/account" />);
+    render(<SignInForm next="/dashboard" />);
     expect(screen.getByLabelText(/email/i)).toBeRequired();
     expect(screen.getByLabelText(/password/i)).toBeRequired();
   });

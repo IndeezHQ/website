@@ -36,7 +36,7 @@ export default async function EditProfilePage({
   return (
     <section>
       <Link
-        href="/account"
+        href="/dashboard"
         className="text-faint hover:text-fg text-xs transition-colors"
       >
         Back to your profiles

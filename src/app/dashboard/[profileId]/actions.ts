@@ -101,8 +101,8 @@ export async function saveProfile(
     };
   }
 
-  revalidatePath("/account");
-  revalidatePath(`/account/${profileId}`);
+  revalidatePath("/dashboard");
+  revalidatePath(`/dashboard/${profileId}`);
   return { ok: true };
 }
 

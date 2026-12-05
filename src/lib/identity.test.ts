@@ -64,3 +64,30 @@ describe("which fields a profile shows", () => {
     }
   });
 });
+
+describe("you, against a thing you run", () => {
+  it("treats the fan profile as the person", async () => {
+    // Everyone gets one on signing up, and it is the only type that can
+    // never hold team members: enforce_page_type_on_team_members refuses
+    // the insert. So it is a structural difference, not a label.
+    const { isPersonal, isPage } = await import("./identity");
+
+    expect(isPersonal("fan")).toBe(true);
+    expect(isPage("fan")).toBe(false);
+  });
+
+  it("treats everything else as a page", async () => {
+    const { isPersonal, isPage } = await import("./identity");
+    for (const type of ["artist", "label", "venue", "record_store"]) {
+      expect(isPersonal(type)).toBe(false);
+      expect(isPage(type)).toBe(true);
+    }
+  });
+
+  it("does not call an unknown type personal", async () => {
+    // A new profile type should land in the pages list, where it is
+    // visible, rather than silently become somebody's identity.
+    const { isPersonal } = await import("./identity");
+    expect(isPersonal("something_new")).toBe(false);
+  });
+});
