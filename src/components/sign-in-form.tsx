@@ -6,15 +6,17 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * Signs in against Supabase in the browser, so the SDK writes the session
- * cookies that the server then reads. The server does the rest: this form
- * never learns whether the account is staff.
+ * One sign in form for everybody.
  *
- * That matters. If the form reported "you are not staff", the sign in page
- * would become a way to enumerate who is. Instead a successful sign in
- * always goes to /staff, and the gate there decides what happens next.
+ * There used to be a separate staff door. There is no reason for two: staff
+ * are users who happen to carry a flag, and `/staff` checks that flag on top
+ * of being signed in. One door is also one place to get the security right.
+ *
+ * It never reports what the account can reach. If it said "you are not
+ * staff", the form would become a way to find out who is. A successful sign
+ * in always goes to the same place and the gate there decides.
  */
-export function SignInForm() {
+export function SignInForm({ next }: { next: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,13 +34,13 @@ export function SignInForm() {
     });
 
     if (error) {
-      // Supabase already returns a deliberately vague message here. Keep it.
+      // Supabase is already deliberately vague here. Keep it that way.
       setError(error.message);
       setBusy(false);
       return;
     }
 
-    router.replace("/staff");
+    router.replace(next);
     router.refresh();
   }
 

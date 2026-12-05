@@ -32,7 +32,7 @@ export default async function StaffLayout({
 }) {
   const session = await getStaffSession();
 
-  if (!session) redirect("/staff/sign-in");
+  if (!session) redirect("/sign-in?next=/staff");
   if (!session.isStaff) notFound();
 
   return (

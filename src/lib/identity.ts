@@ -1,0 +1,49 @@
+/**
+ * What a profile is, and which fields it shows.
+ *
+ * Deliberately **not** `server-only`. The edit form is a client component
+ * and needs the shape and the field rules, so they cannot live next to a
+ * Supabase client. Fetching lives in `identities.ts`, which is server only.
+ *
+ * This is the second time the same split has been needed, after zine.ts and
+ * zine-queue.ts, and the production build is what catches it both times:
+ * `npm run verify` does not build, so this class of error only shows up on
+ * a push to main or a manual build.
+ */
+
+export type Identity = {
+  profileId: string;
+  type: string;
+  displayName: string;
+  handle: string | null;
+  bio: string | null;
+  location: string | null;
+  website: string | null;
+  genres: string[];
+  capacity: number | null;
+  avatarKey: string | null;
+  bannerKey: string | null;
+  /** owner, admin, editor, or null on your own personal profile. */
+  myRole: string | null;
+};
+
+/** Which roles may change a page. Mirrors has_page_role(..., 'editor'). */
+const CAN_EDIT = ["owner", "admin", "editor"];
+
+export function canEdit(identity: Identity): boolean {
+  return identity.myRole === null || CAN_EDIT.includes(identity.myRole);
+}
+
+/** How each kind of profile is described in the UI. */
+export const PROFILE_TYPE_LABEL: Record<string, string> = {
+  fan: "Fan",
+  artist: "Artist",
+  label: "Label",
+  venue: "Venue",
+  record_store: "Record store",
+};
+
+/** Only venues have a room; only pages have genres worth asking for. */
+export const showsCapacity = (type: string) => type === "venue";
+export const showsGenres = (type: string) =>
+  ["artist", "label", "venue", "record_store"].includes(type);
