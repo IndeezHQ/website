@@ -1,27 +1,23 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { getProfileCard } from "./profile-card";
 
 /**
  * A profile as a stranger sees it.
  *
- * The forward-compatibility test is the one worth keeping. The RPC returns
- * storage keys today and an anonymous caller cannot sign them, so images
- * are absent; it reads `avatar_url` anyway, so the day the backend starts
- * returning URLs the page fills in with no change here.
+ * Read from the `profile-card` edge function, not the RPC, because only
+ * the function can sign the avatar and banner. The test that matters is
+ * that a storage key never escapes as an image source: a key renders as a
+ * broken image on every shared profile, and it would look like a CDN
+ * problem rather than the wrong field.
  */
 
-const rpc = vi.fn();
-vi.mock("./supabase/server", () => ({
-  createClient: async () => ({ rpc }),
-  isConfigured: () => true,
-}));
+const ENV = {
+  url: "https://example.supabase.co",
+  key: "anon-key",
+};
 
-afterEach(() => {
-  vi.resetModules();
-  rpc.mockReset();
-  vi.restoreAllMocks();
-});
-
-const row = {
+const card = {
   profile_id: "p-1",
   type: "venue",
   display_name: "The Windmill",
@@ -33,15 +29,27 @@ const row = {
   verified: true,
   follower_count: 1284,
   avatar_key: "u/avatars-1.jpeg",
-  banner_key: "u/banner-1.jpeg",
+  banner_key: "u/banners-1.jpeg",
+  avatar_url: "https://example.supabase.co/storage/v1/object/sign/avatars/u/a",
+  banner_url: "https://example.supabase.co/storage/v1/object/sign/banners/u/b",
 };
 
-const load = () => import("./profile-card");
+const ok = (body: unknown) =>
+  ({ ok: true, json: async () => body }) as Response;
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", ENV.url);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", ENV.key);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 describe("getProfileCard", () => {
-  it("returns what a stranger may see", async () => {
-    rpc.mockResolvedValue({ data: [row], error: null });
-    const { getProfileCard } = await load();
+  it("returns the card, with the signed image urls", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(card));
 
     await expect(getProfileCard("thewindmill")).resolves.toEqual({
       profileId: "p-1",
@@ -54,74 +62,77 @@ describe("getProfileCard", () => {
       website: "https://example.com",
       verified: true,
       followerCount: 1284,
-      avatarUrl: null,
-      bannerUrl: null,
+      avatarUrl: card.avatar_url,
+      bannerUrl: card.banner_url,
     });
   });
 
-  it("shows images the moment the backend returns urls instead of keys", async () => {
-    rpc.mockResolvedValue({
-      data: [
-        {
-          ...row,
-          avatar_url: "https://x/a.jpg",
-          banner_url: "https://x/b.jpg",
-        },
-      ],
-      error: null,
-    });
-    const { getProfileCard } = await load();
-    await expect(getProfileCard("thewindmill")).resolves.toMatchObject({
-      avatarUrl: "https://x/a.jpg",
-      bannerUrl: "https://x/b.jpg",
-    });
-  });
-
-  it("never passes a storage key off as an image url", async () => {
-    // A key is not fetchable by anyone who is not signed in. Rendering one
-    // would be a broken image on every shared profile.
-    rpc.mockResolvedValue({ data: [row], error: null });
-    const { getProfileCard } = await load();
-    const card = await getProfileCard("thewindmill");
-
-    expect(card?.avatarUrl).toBeNull();
-    expect(JSON.stringify(card)).not.toContain("avatars-1.jpeg");
-  });
-
-  it("tidies the handle before asking", async () => {
-    rpc.mockResolvedValue({ data: [], error: null });
-    const { getProfileCard } = await load();
+  it("asks the edge function, with the anon key", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(card));
     await getProfileCard("  @TheWindmill ");
 
-    expect(rpc).toHaveBeenCalledWith("get_public_profile_card", {
-      p_handle: "thewindmill",
-    });
+    const [url, init] = spy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${ENV.url}/functions/v1/profile-card?handle=thewindmill`);
+    expect(init.headers).toMatchObject({ apikey: ENV.key });
   });
 
-  it("returns nothing for a handle that is not there", async () => {
-    rpc.mockResolvedValue({ data: [], error: null });
-    const { getProfileCard } = await load();
+  it("never lets a storage key out as an image source", async () => {
+    // A key is not fetchable by anyone logged out. Rendering one looks
+    // like a broken CDN rather than the wrong field being read.
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      ok({ ...card, avatar_url: undefined, banner_url: undefined })
+    );
+    const got = await getProfileCard("thewindmill");
+
+    expect(got?.avatarUrl).toBeNull();
+    expect(JSON.stringify(got)).not.toContain("avatars-1.jpeg");
+  });
+
+  it("treats a 404 as a handle nobody holds", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false } as Response);
     await expect(getProfileCard("nobody")).resolves.toBeNull();
   });
 
+  it("returns nothing rather than throwing when the network fails", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
+    await expect(getProfileCard("thewindmill")).resolves.toBeNull();
+  });
+
+  it("returns nothing on a body that is not json", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => {
+        throw new SyntaxError("nope");
+      },
+    } as unknown as Response);
+    await expect(getProfileCard("thewindmill")).resolves.toBeNull();
+  });
+
   it("returns nothing rather than half a profile", async () => {
-    rpc.mockResolvedValue({ data: [{ ...row, handle: null }], error: null });
-    const { getProfileCard } = await load();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      ok({ ...card, handle: null })
+    );
     await expect(getProfileCard("x")).resolves.toBeNull();
   });
 
   it("asks nothing at all for an empty handle", async () => {
-    const { getProfileCard } = await load();
+    // The function answers 400 for this. No reason to make the trip.
+    const spy = vi.spyOn(globalThis, "fetch");
     await expect(getProfileCard("@")).resolves.toBeNull();
-    expect(rpc).not.toHaveBeenCalled();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("returns nothing when the site has no Supabase configuration", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    const spy = vi.spyOn(globalThis, "fetch");
+    await expect(getProfileCard("thewindmill")).resolves.toBeNull();
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it("copes with a follower count arriving as text", async () => {
-    rpc.mockResolvedValue({
-      data: [{ ...row, follower_count: "1284" }],
-      error: null,
-    });
-    const { getProfileCard } = await load();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      ok({ ...card, follower_count: "1284" })
+    );
     await expect(getProfileCard("x")).resolves.toMatchObject({
       followerCount: 1284,
     });

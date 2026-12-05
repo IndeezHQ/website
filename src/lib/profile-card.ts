@@ -1,24 +1,22 @@
 import "server-only";
 
-import { createClient, isConfigured } from "./supabase/server";
+import { isConfigured } from "./supabase/server";
 
 /**
  * A profile as a stranger sees it.
  *
- * Backed by `get_public_profile_card`, which is anon callable, so this
- * needs no login. `get_public_profile` could not be used: it raises when
- * auth.uid() is null, and everybody arriving from a shared link is logged
- * out. Same shape of problem as the song share page, same shape of fix.
+ * Read from the `profile-card` edge function rather than the
+ * `get_public_profile_card` RPC, for one reason: avatars and banners live
+ * in private buckets and an anonymous caller cannot sign them. The RPC can
+ * only hand back storage keys, which are useless to a logged out visitor.
+ * The function runs as the service role and signs them, so the page gets
+ * URLs that actually load.
  *
- * **Images are not available yet.** The card returns `avatar_key` and
- * `banner_key`, which are objects in a private bucket, and an anonymous
- * caller cannot sign them: Supabase answers every bucket with the same
- * "not found", including buckets that do not exist, which is RLS refusing
- * to say what is there. Until the RPC returns signed URLs the page falls
- * back to the Indeez mark.
+ * Same shape as `song-card`, and for the same reason. See `src/lib/song.ts`.
  *
- * It reads `avatar_url` first regardless, so the day the backend starts
- * returning URLs the images appear with no change here.
+ * `avatar_key` and `banner_key` still come back and are deliberately
+ * ignored: a key rendered as an image source is a broken image on every
+ * shared profile.
  */
 
 export type ProfileCard = {
@@ -37,33 +35,53 @@ export type ProfileCard = {
   bannerUrl: string | null;
 };
 
-/** Minutes, not days: a bio edit should show up on a shared link quickly. */
+/**
+ * Minutes, not days: a bio edit should show up on a shared link quickly.
+ * Comfortably inside the hour the signed image URLs last, so a visitor
+ * served a cached card never gets an expired signature.
+ */
 const REVALIDATE_SECONDS = 300;
+
+function endpoint(): string | null {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return base ? `${base.replace(/\/$/, "")}/functions/v1/profile-card` : null;
+}
 
 export async function getProfileCard(
   handle: string
 ): Promise<ProfileCard | null> {
   if (!isConfigured()) return null;
 
-  // The RPC takes the @ or leaves it, and is case insensitive, but there is
-  // no reason to make it do the work.
+  // The function tolerates the @ and the case, but there is no reason to
+  // make it do the work, and it refuses an empty handle with a 400.
   const clean = handle.trim().replace(/^@/, "").toLowerCase();
   if (!clean) return null;
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_public_profile_card", {
-    p_handle: clean,
-  });
+  const url = endpoint();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
 
-  if (error) {
-    console.error("get_public_profile_card failed:", error.message);
+  let response: Response;
+  try {
+    response = await fetch(`${url}?handle=${encodeURIComponent(clean)}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
+  } catch {
+    // A profile link that renders a plain 404 beats one that 500s.
     return null;
   }
 
-  const row = (Array.isArray(data) ? data[0] : data) as Record<
-    string,
-    unknown
-  > | null;
+  // 404 is the ordinary answer for a handle nobody holds.
+  if (!response.ok) return null;
+
+  let row: Record<string, unknown> | null;
+  try {
+    row = (await response.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+
   if (!row?.profile_id || !row?.handle) return null;
 
   return {
