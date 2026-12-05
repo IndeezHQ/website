@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 
+import { FontPicker } from "./font-picker";
+
 import { PATTERN_CHOICES } from "@/lib/pattern-keys";
-import { HOSTED_FONTS, type Theme } from "@/lib/theme";
+import { type Theme } from "@/lib/theme";
 
 /**
  * The look: colours, font, background pattern, photo shape.
@@ -93,22 +95,7 @@ export function ThemeFields({ theme }: { theme: Theme }) {
         />
       </div>
 
-      <label className={label}>
-        Font
-        <select
-          name="font"
-          value={font}
-          onChange={(e) => setFont(e.target.value)}
-          className={`${field} normal-case`}
-        >
-          <option value="">System default</option>
-          {Object.keys(HOSTED_FONTS).map((key) => (
-            <option key={key} value={key}>
-              {key}
-            </option>
-          ))}
-        </select>
-      </label>
+      <FontPicker value={font} onChange={setFont} />
       <p className="text-faint -mt-2 text-xs leading-relaxed">
         Retrohouse, BlackDahlia, Bocklin and 28DaysLater are in the app but
         cannot be used on the web yet: their licences do not cover it. Pick one

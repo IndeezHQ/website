@@ -117,3 +117,34 @@ describe("the pattern picker", () => {
     expect(src).not.toContain("server-only");
   });
 });
+
+describe("the font picker", () => {
+  it("offers every face we serve, plus the system default", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { HOSTED_FONTS } = await import("@/lib/theme");
+    const src = readFileSync(
+      "src/app/dashboard/[profileId]/font-picker.tsx",
+      "utf8"
+    );
+
+    // Built from the same object the renderer and the CSS come from, so
+    // the picker cannot drift from what can actually load.
+    expect(src).toContain("Object.keys(HOSTED_FONTS)");
+    expect(Object.keys(HOSTED_FONTS).length).toBe(13);
+  });
+
+  it("does not use a native select, which cannot show a typeface", async () => {
+    // Safari ignores font-family on an option outright. A dropdown here
+    // would be thirteen identical grey words.
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(
+      "src/app/dashboard/[profileId]/font-picker.tsx",
+      "utf8"
+    );
+
+    expect(src).not.toContain("<select");
+    expect(src).toContain('type="radio"');
+    // Hidden, not removed: it is still the thing a keyboard drives.
+    expect(src).toContain("sr-only");
+  });
+});
