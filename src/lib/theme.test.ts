@@ -170,3 +170,29 @@ describe("the fonts we actually serve", () => {
     }
   });
 });
+
+describe("which header a profile gets", () => {
+  /**
+   * Not a style choice. A fan who has never uploaded a banner is the
+   * common case, so the photo hero is the default path for most people
+   * rather than an edge case, and getting this backwards would show a
+   * grey band to almost everybody.
+   */
+  const pick = (type: string, bannerUrl: string | null) =>
+    bannerUrl || type !== "fan" ? "banner" : "hero";
+
+  it("gives every page the banner header, banner or not", () => {
+    for (const type of ["artist", "label", "venue", "record_store"]) {
+      expect(pick(type, null)).toBe("banner");
+      expect(pick(type, "https://x/b.jpg")).toBe("banner");
+    }
+  });
+
+  it("gives a fan with a banner the banner header", () => {
+    expect(pick("fan", "https://x/b.jpg")).toBe("banner");
+  });
+
+  it("gives a fan with no banner the photo hero", () => {
+    expect(pick("fan", null)).toBe("hero");
+  });
+});

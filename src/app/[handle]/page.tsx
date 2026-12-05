@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ProfileHeader } from "./profile-header";
 import { ThemeBackground } from "./theme-background";
 
-import { RemoteImage } from "@/components/remote-image";
 import { PROFILE_TYPE_LABEL } from "@/lib/identity";
 import { getProfileCard } from "@/lib/profile-card";
 import { appScheme, site } from "@/lib/site";
-import { accentWash, readableTextOn, SHAPE_STYLE } from "@/lib/theme";
+import { accentWash, readableTextOn } from "@/lib/theme";
 
 /**
  * A profile, at indeez.world/@handle.
@@ -79,9 +79,7 @@ export default async function ProfilePage({ params }: Props) {
 
   if (!profile) notFound();
 
-  const kind = PROFILE_TYPE_LABEL[profile.type] ?? profile.type;
-  const { colors, font, photo } = profile.theme;
-  const shape = SHAPE_STYLE[photo.shape];
+  const { colors, font } = profile.theme;
 
   /*
    * The profile's own colours, set on the wrapper rather than on the
@@ -92,8 +90,11 @@ export default async function ProfilePage({ params }: Props) {
     <>
       <ThemeBackground theme={profile.theme} />
 
+      {/* Full bleed, so it sits outside the reading column. */}
+      <ProfileHeader profile={profile} />
+
       <main
-        className="mx-auto w-full max-w-3xl flex-1 px-5 py-12 sm:py-16"
+        className="mx-auto w-full max-w-3xl flex-1 px-6 pb-16"
         style={{
           color: colors.text,
           // The key is the family name, which is the app's rule. Unknown
@@ -102,59 +103,28 @@ export default async function ProfilePage({ params }: Props) {
           fontFamily: font ? `"${font}", var(--font-sans)` : undefined,
         }}
       >
-        <RemoteImage
-          src={profile.bannerUrl}
-          alt=""
-          /*
-           * 2:1, which is what the uploader produces: the stored banner
-           * measures 958x479 exactly. Rendering it at 3:1 cropped a third
-           * of the height away and took the top of the picture with it.
-           * object-cover still guards against an older banner at some
-           * other ratio.
-           */
-          className="aspect-[2/1] w-full rounded-2xl object-cover"
-        />
-
-        <div className="-mt-12 px-2 sm:-mt-14">
-          <RemoteImage
-            src={profile.avatarUrl}
-            alt=""
-            className={`bg-surface-2 w-24 object-cover sm:w-28 ${shape.className}`}
-          />
-        </div>
-
-        <header className="mt-5">
-          <h1 className="flex flex-wrap items-center gap-2 text-3xl tracking-tight sm:text-4xl">
-            {profile.displayName}
-            {profile.verified && (
-              <span
-                title="Verified"
-                className="rounded-full px-2 py-0.5 text-xs tracking-wide uppercase"
-                style={{
-                  backgroundColor: colors.accent,
-                  color: readableTextOn(colors.accent),
-                }}
-              >
-                Verified
-              </span>
-            )}
-          </h1>
-
-          <p
-            className="mt-2 flex flex-wrap items-center gap-x-3 text-sm"
-            style={{ color: colors.accent }}
-          >
-            <span>@{profile.handle}</span>
-            <span>{kind}</span>
-            {profile.location && <span>{profile.location}</span>}
-            {profile.followerCount > 0 && (
-              <span>
-                {profile.followerCount.toLocaleString("en-GB")}{" "}
-                {profile.followerCount === 1 ? "follower" : "followers"}
-              </span>
-            )}
-          </p>
-        </header>
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 text-[13px]">
+          {profile.verified && (
+            <span
+              className="rounded-full px-2 py-0.5 tracking-wide uppercase"
+              style={{
+                backgroundColor: colors.accent,
+                color: readableTextOn(colors.accent),
+              }}
+            >
+              Verified
+            </span>
+          )}
+          {profile.followerCount > 0 && (
+            <span style={{ color: colors.accent }}>
+              {profile.followerCount.toLocaleString("en-GB")}{" "}
+              {profile.followerCount === 1 ? "follower" : "followers"}
+            </span>
+          )}
+          {profile.type !== "fan" && profile.location && (
+            <span style={{ color: colors.accent }}>{profile.location}</span>
+          )}
+        </p>
 
         {profile.bio && (
           <p className="mt-6 leading-relaxed text-pretty opacity-90">
