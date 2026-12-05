@@ -9,14 +9,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  */
 
 const rpc = vi.fn();
+const createSignedUrl = vi.fn();
+
 vi.mock("./supabase/server", () => ({
-  createClient: async () => ({ rpc }),
+  createClient: async () => ({
+    rpc,
+    storage: { from: () => ({ createSignedUrl }) },
+  }),
   isConfigured: () => true,
 }));
 
 afterEach(() => {
   vi.resetModules();
   rpc.mockReset();
+  createSignedUrl.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -56,6 +62,8 @@ describe("getMyIdentities", () => {
         capacity: 150,
         avatarKey: "avatars/a.jpg",
         bannerKey: null,
+        avatarUrl: null,
+        bannerUrl: null,
         myRole: "owner",
         theme: {
           colors: {
@@ -99,11 +107,30 @@ describe("getMyIdentities", () => {
 });
 
 describe("getIdentity", () => {
-  it("finds one you can act as", async () => {
+  it("finds one you can act as, and signs its pictures for the editor", async () => {
+    // The buckets are private, so the form cannot preview what is already
+    // set without a signature of its own.
     rpc.mockResolvedValue({ data: [row], error: null });
+    createSignedUrl.mockResolvedValue({
+      data: { signedUrl: "https://signed/a.jpg" },
+    });
     const { getIdentity } = await load();
+
     await expect(getIdentity("p-1")).resolves.toMatchObject({
       displayName: "The Windmill",
+      avatarUrl: "https://signed/a.jpg",
+    });
+  });
+
+  it("still returns the profile when a picture will not sign", async () => {
+    // A missing object should not take the whole edit form down with it.
+    rpc.mockResolvedValue({ data: [row], error: null });
+    createSignedUrl.mockResolvedValue({ data: null });
+    const { getIdentity } = await load();
+
+    await expect(getIdentity("p-1")).resolves.toMatchObject({
+      displayName: "The Windmill",
+      avatarUrl: null,
     });
   });
 

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { saveProfile, type SaveResult } from "./actions";
+import { ImageField } from "./image-field";
 import { ThemeFields } from "./theme-fields";
 
 import { showsCapacity, showsGenres, type Identity } from "@/lib/identity";
@@ -121,6 +122,34 @@ export function ProfileForm({ identity }: { identity: Identity }) {
         </label>
       )}
 
+      <fieldset className="border-line-soft mt-2 flex flex-col gap-5 rounded-2xl border p-5">
+        <legend className="text-muted px-2 text-xs tracking-wide uppercase">
+          Pictures
+        </legend>
+
+        <ImageField
+          name="avatar_key"
+          bucket="avatars"
+          caption="Profile picture"
+          hint="Square works best. JPEG, PNG or WebP, up to 5MB."
+          initialKey={identity.avatarKey}
+          initialUrl={identity.avatarUrl}
+          aspect="1 / 1"
+          rounded="rounded-full"
+        />
+
+        <ImageField
+          name="banner_key"
+          bucket="banners"
+          caption="Banner"
+          hint="Shown at 2:1 and cropped from the centre, so keep the subject middle."
+          initialKey={identity.bannerKey}
+          initialUrl={identity.bannerUrl}
+          aspect="2 / 1"
+          rounded="rounded-lg"
+        />
+      </fieldset>
+
       <ThemeFields theme={identity.theme} />
 
       <div className="mt-2 flex items-center gap-4">
@@ -144,11 +173,6 @@ export function ProfileForm({ identity }: { identity: Identity }) {
           {state.error}
         </p>
       )}
-
-      <p className="text-faint border-line-soft mt-4 border-t pt-4 text-xs leading-relaxed">
-        Photos are not editable here yet. Change your picture or banner in the
-        app and it will show on both.
-      </p>
     </form>
   );
 }

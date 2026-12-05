@@ -80,6 +80,11 @@ export async function saveProfile(
   const { error } = await supabase.rpc("update_profile", {
     p_profile_id: profileId,
     p_theme_config: readTheme(form),
+    // Empty means "no change", not "remove": there is no way to clear a
+    // picture here, and sending null on every save would wipe one set in
+    // the app the first time somebody edited their bio on the web.
+    p_avatar_key: text(form.get("avatar_key")),
+    p_banner_key: text(form.get("banner_key")),
     p_display_name: displayName,
     p_handle: handle || null,
     p_bio: text(form.get("bio")),

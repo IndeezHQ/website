@@ -35,10 +35,8 @@ describe("sitemap", () => {
     expect(urls).toContain(`${site.url}/about`);
   });
 
-  it("lists the Zine, which is the page that changes most", () => {
-    const zine = entries.find((e) => e.url === `${site.url}/zine`);
-    expect(zine).toBeDefined();
-    expect(zine?.changeFrequency).toBe("hourly");
+  it("does not list the Zine, which now needs an account", () => {
+    expect(urls).not.toContain(`${site.url}/zine`);
   });
 
   it("lists every published legal document", () => {
@@ -66,6 +64,16 @@ describe("sitemap", () => {
 
 describe("robots", () => {
   const rules = robots();
+
+  it("disallows every page that needs an account or is noindex", () => {
+    // The sitemap check below only proves we do not advertise them. This
+    // proves we also ask crawlers not to go looking, which is the half
+    // that was quietly missing when the Zine went behind the wall.
+    const disallow = [rules.rules].flat().flatMap((r) => [r?.disallow].flat());
+    for (const route of NOINDEX) {
+      expect(disallow, route).toContain(route);
+    }
+  });
 
   it("points crawlers at the sitemap", () => {
     expect(rules.sitemap).toBe(`${site.url}/sitemap.xml`);

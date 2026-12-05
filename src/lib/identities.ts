@@ -17,6 +17,25 @@ import { parseTheme } from "./theme";
  * in `identity.ts`, which the client components import.
  */
 
+/**
+ * Signs an avatar or banner for the editor's preview.
+ *
+ * The buckets are private and the card function only signs them for the
+ * public page, so an editor has to sign its own. Done as the signed in
+ * user, which the bucket's select policy allows.
+ */
+async function signed(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  bucket: "avatars" | "banners",
+  key: string | null
+): Promise<string | null> {
+  if (!key) return null;
+  const { data } = await supabase.storage
+    .from(bucket)
+    .createSignedUrl(key, 3600);
+  return data?.signedUrl ?? null;
+}
+
 export async function getMyIdentities(): Promise<Identity[]> {
   if (!isConfigured()) return [];
 
@@ -37,7 +56,18 @@ export async function getIdentity(profileId: string): Promise<Identity | null> {
   const all = await getMyIdentities();
   // Looked up in the list rather than fetched directly, so a profile you
   // cannot act as is simply not there. The RPC is the authorisation.
-  return all.find((i) => i.profileId === profileId) ?? null;
+  const identity = all.find((i) => i.profileId === profileId);
+  if (!identity) return null;
+
+  // Only for the one being edited. Signing every identity's pictures to
+  // draw a list would be two round trips each for nothing.
+  const supabase = await createClient();
+  const [avatarUrl, bannerUrl] = await Promise.all([
+    signed(supabase, "avatars", identity.avatarKey),
+    signed(supabase, "banners", identity.bannerKey),
+  ]);
+
+  return { ...identity, avatarUrl, bannerUrl };
 }
 
 function toIdentity(row: Record<string, unknown>): Identity {
@@ -53,6 +83,8 @@ function toIdentity(row: Record<string, unknown>): Identity {
     capacity: typeof row.capacity === "number" ? row.capacity : null,
     avatarKey: asText(row.avatar_key),
     bannerKey: asText(row.banner_key),
+    avatarUrl: null,
+    bannerUrl: null,
     myRole: asText(row.my_role),
     theme: parseTheme(row.theme_config),
   };

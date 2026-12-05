@@ -23,6 +23,8 @@ const base: Identity = {
   capacity: null,
   avatarKey: null,
   bannerKey: null,
+  avatarUrl: null,
+  bannerUrl: null,
   myRole: "owner",
   theme: parseTheme(null),
 };

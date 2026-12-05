@@ -98,7 +98,6 @@ export const iosAppLinksReady = Boolean(appLinks.appleTeamId);
 export const androidAppLinksReady = Boolean(appLinks.androidSha256);
 
 export const marketingNav = [
-  { href: "/zine", label: "The Zine" },
   { href: "/#what", label: "What it is" },
   { href: "/#look", label: "See it" },
   { href: "/#scene", label: "The scene" },
@@ -113,7 +112,6 @@ export const marketingNav = [
  * is sent to investors.
  */
 export const siteNav = [
-  { href: "/zine", label: "The Zine" },
   { href: "/about", label: "About" },
   { href: "/sign-in", label: "Sign in" },
   { href: "/sign-up", label: "Create account" },

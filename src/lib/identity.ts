@@ -25,6 +25,9 @@ export type Identity = {
   capacity: number | null;
   avatarKey: string | null;
   bannerKey: string | null;
+  /** Signed, for previewing what is already set. Null if nothing is. */
+  avatarUrl: string | null;
+  bannerUrl: string | null;
   /**
    * owner, admin, editor or viewer.
    *

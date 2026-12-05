@@ -27,6 +27,7 @@ export default function robots(): MetadataRoute.Robots {
         "/staff",
         "/dashboard",
         "/account",
+        "/zine",
       ],
     },
     sitemap: `${site.url}/sitemap.xml`,

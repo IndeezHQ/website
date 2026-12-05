@@ -91,10 +91,26 @@ describe("internal links resolve", () => {
     const anchors = links.filter((l) => l.href.includes("#"));
     expect(anchors.length).toBeGreaterThan(0);
 
-    const pageSource = readFileSync("src/app/(marketing)/page.tsx", "utf8");
+    /*
+     * Resolved against the page the anchor actually points at, not just
+     * the landing page. The id may sit in a component the route renders
+     * rather than in page.tsx, so the whole route folder is searched.
+     */
     const broken = anchors
-      .map((l) => l.href.split("#")[1])
-      .filter((id) => id && !pageSource.includes(`id="${id}"`));
+      .map(({ href }) => {
+        const [path, id] = href.split("#");
+        if (!id) return null;
+
+        const route = path === "" || path === "/" ? "" : path;
+        const folder = `src/app/(marketing)${route}`;
+        const sources = globSync(`${folder}/*.tsx`);
+
+        const found = sources.some((f) =>
+          readFileSync(f, "utf8").includes(`id="${id}"`)
+        );
+        return found ? null : `${href} (looked in ${folder})`;
+      })
+      .filter(Boolean);
 
     expect(broken).toEqual([]);
   });

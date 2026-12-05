@@ -1,26 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { ArticleCard } from "./article-card";
 
 import { site } from "@/lib/site";
+import { createClient, isConfigured } from "@/lib/supabase/server";
 import { getZineFeed } from "@/lib/zine-feed";
 
 /**
  * The Zine, on the web.
  *
- * The same feed the app reads, and public: `get_zine_feed` is granted to
- * `anon`, so nobody has to sign in to read it. That is the point of putting
- * it here. It is the one part of Indeez that is worth something to a
- * stranger who has never heard of us, which makes it the best argument for
- * the rest of the site.
+ * Behind the sign in wall, by product decision: the Zine is a reason to
+ * have an account rather than a reason to visit.
  *
- * Every card links to the publisher. We are a place people find the writing,
- * not a place that reproduces it.
+ * The RPC is still granted to `anon`, so this is our gate and not the
+ * backend's. Worth knowing if it ever opens up again: nothing has to
+ * change but this page.
+ *
+ * Every card links to the publisher. We are a place people find the
+ * writing, not a place that reproduces it.
  */
 
 export const metadata: Metadata = {
   title: "The Zine",
+  // Nothing to index behind a login.
+  robots: { index: false, follow: true },
   description:
     "Independent music writing, gathered from the publications worth reading. Reviews, interviews and news from the UK, the US and beyond.",
   alternates: { canonical: `${site.url}/zine` },
@@ -34,12 +39,20 @@ export const metadata: Metadata = {
   },
 };
 
-/** Matches the hourly ingest. No point being fresher than the source. */
-export const revalidate = 1800;
+/** Per visitor now that it is gated, so there is nothing to revalidate. */
+export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ before?: string }> };
 
 export default async function ZinePage({ searchParams }: Props) {
+  if (!isConfigured()) redirect("/");
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in?next=/zine");
+
   const { before } = await searchParams;
   const { items, nextCursor } = await getZineFeed(before ?? null);
 

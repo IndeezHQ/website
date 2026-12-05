@@ -15,7 +15,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * pages that have no session to speak of.
  */
 export const config = {
-  matcher: ["/staff/:path*", "/dashboard/:path*"],
+  matcher: ["/staff/:path*", "/dashboard/:path*", "/zine/:path*", "/zine"],
 };
 
 export async function proxy(request: NextRequest) {
