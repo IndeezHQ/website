@@ -58,6 +58,31 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("segment config", () => {
+  it("only ever exports literals, which is all Next can evaluate", async () => {
+    // Next reads `revalidate` and friends statically at build time and
+    // fails the build outright on an imported constant. It has caught this
+    // twice now, both times only on a production build, because
+    // `npm run verify` does not build. This catches it in the test run.
+    const { globSync, readFileSync } = await import("node:fs");
+    const offenders: string[] = [];
+
+    for (const file of globSync("src/app/**/*.tsx")) {
+      const source = readFileSync(file, "utf8");
+      for (const [, name, value] of source.matchAll(
+        /export const (revalidate|maxDuration|fetchCache)\s*=\s*([^;\n]+)/g
+      )) {
+        // A number, or a simple arithmetic expression over numbers.
+        if (!/^[\d\s*+/._-]+$/.test(value.trim())) {
+          offenders.push(`${file}: ${name} = ${value.trim()}`);
+        }
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("the cache window", () => {
   it("promises callers the same window the route actually holds", async () => {
     // `revalidate` has to be a literal: Next evaluates segment config
@@ -72,6 +97,12 @@ describe("the cache window", () => {
       const { revalidate } = await import(path);
       expect(revalidate).toBe(OG_CACHE_SECONDS);
     }
+  });
+
+  it("keeps the profile page's literal in step with its data layer", async () => {
+    const { PROFILE_REVALIDATE } = await import("@/lib/profile-card");
+    const { revalidate } = await import("@/app/(marketing)/[handle]/page");
+    expect(revalidate).toBe(PROFILE_REVALIDATE);
   });
 });
 
