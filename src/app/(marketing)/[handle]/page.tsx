@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { RemoteImage } from "@/components/remote-image";
 import { PROFILE_TYPE_LABEL } from "@/lib/identity";
-import { getProfileCard, PROFILE_REVALIDATE } from "@/lib/profile-card";
+import { getProfileCard } from "@/lib/profile-card";
 import { appScheme, site } from "@/lib/site";
 
 /**
