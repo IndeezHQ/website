@@ -105,7 +105,14 @@ export default async function ProfilePage({ params }: Props) {
         <RemoteImage
           src={profile.bannerUrl}
           alt=""
-          className="aspect-[3/1] w-full rounded-2xl object-cover"
+          /*
+           * 2:1, which is what the uploader produces: the stored banner
+           * measures 958x479 exactly. Rendering it at 3:1 cropped a third
+           * of the height away and took the top of the picture with it.
+           * object-cover still guards against an older banner at some
+           * other ratio.
+           */
+          className="aspect-[2/1] w-full rounded-2xl object-cover"
         />
 
         <div className="-mt-12 px-2 sm:-mt-14">
