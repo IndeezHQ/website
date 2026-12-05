@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isConfigured } from "./supabase/server";
+import { parseTheme, type Theme } from "./theme";
 
 /**
  * A profile as a stranger sees it.
@@ -30,9 +31,10 @@ export type ProfileCard = {
   website: string | null;
   verified: boolean;
   followerCount: number;
-  /** Null until the backend returns signed URLs rather than keys. */
   avatarUrl: string | null;
   bannerUrl: string | null;
+  /** The profile's own look. Always present: gaps take the app's defaults. */
+  theme: Theme;
 };
 
 /**
@@ -97,6 +99,7 @@ export async function getProfileCard(
     followerCount: count(row.follower_count),
     avatarUrl: asText(row.avatar_url),
     bannerUrl: asText(row.banner_url),
+    theme: parseTheme(row.theme_config),
   };
 }
 

@@ -17,6 +17,13 @@ const ENV = {
   key: "anon-key",
 };
 
+const theme = {
+  colors: { text: "#FFFFFF", accent: "#E84B8A", background: "#07070A" },
+  font: null,
+  overlay: null,
+  photo: { shape: "circle", frame: null },
+};
+
 const card = {
   profile_id: "p-1",
   type: "venue",
@@ -48,6 +55,17 @@ afterEach(() => {
 });
 
 describe("getProfileCard", () => {
+  it("always carries a theme, even when the profile set none", async () => {
+    // Every sub-object of theme_config is optional, and so is the whole
+    // thing. The page should never have to ask whether it is there.
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      ok({ ...card, theme_config: undefined })
+    );
+    await expect(getProfileCard("thewindmill")).resolves.toMatchObject({
+      theme,
+    });
+  });
+
   it("returns the card, with the signed image urls", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(card));
 
@@ -64,6 +82,7 @@ describe("getProfileCard", () => {
       followerCount: 1284,
       avatarUrl: card.avatar_url,
       bannerUrl: card.banner_url,
+      theme,
     });
   });
 

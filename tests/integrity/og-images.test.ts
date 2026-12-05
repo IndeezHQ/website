@@ -101,7 +101,7 @@ describe("the cache window", () => {
 
   it("keeps the profile page's literal in step with its data layer", async () => {
     const { PROFILE_REVALIDATE } = await import("@/lib/profile-card");
-    const { revalidate } = await import("@/app/(marketing)/[handle]/page");
+    const { revalidate } = await import("@/app/[handle]/page");
     expect(revalidate).toBe(PROFILE_REVALIDATE);
   });
 });

@@ -5,6 +5,7 @@ import { indeezWordmark } from "@/lib/fonts";
 import { site } from "@/lib/site";
 
 import "./globals.css";
+import "./profile-fonts.css";
 
 const inter = Inter({
   variable: "--font-inter",

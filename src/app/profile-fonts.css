@@ -1,0 +1,98 @@
+/*
+ * The display faces a profile can choose.
+ *
+ * The CSS family name is the profile's stored key, which is the app's
+ * rule, so these names are a contract and must not be prettified.
+ *
+ * `font-display: swap` matches the app: the system face shows first and
+ * the display face replaces it, rather than holding the text back. All
+ * thirteen are declared and none is fetched until something asks for it,
+ * so a profile costs one file, not 1.5MB.
+ *
+ * Only licence-cleared faces are here. Retrohouse, 28DaysLater,
+ * BlackDahlia and Bocklin are all rights reserved with no web licence, so
+ * profiles using them fall back to the system face. See
+ * public/fonts/LICENCES.md, which the OFL requires to ship alongside.
+ *
+ * Generated from HOSTED_FONTS in src/lib/theme.ts. A test asserts the two
+ * agree, because a face declared here and absent there would never load,
+ * and the reverse would 404.
+ */
+
+@font-face {
+  font-family: "Gulax";
+  src: url("/fonts/Gulax.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LeMurmure";
+  src: url("/fonts/LeMurmure.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ouroboros";
+  src: url("/fonts/Ouroboros.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PicNic";
+  src: url("/fonts/PicNic.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pilowlava";
+  src: url("/fonts/Pilowlava.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Trickster";
+  src: url("/fonts/Trickster.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bianzhidai";
+  src: url("/fonts/Bianzhidai.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ScratchedLetters";
+  src: url("/fonts/ScratchedLetters.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BasteleurBold";
+  src: url("/fonts/BasteleurBold.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BasteleurMoonlight";
+  src: url("/fonts/BasteleurMoonlight.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Mess";
+  src: url("/fonts/Mess.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TypefessePleine";
+  src: url("/fonts/TypefessePleine.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TypefesseClaireObscure";
+  src: url("/fonts/TypefesseClaireObscure.otf") format("opentype");
+  font-display: swap;
+}

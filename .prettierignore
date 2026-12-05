@@ -1,3 +1,8 @@
 .next
 node_modules
 package-lock.json
+
+# Supplied by the app side and shared byte for byte, so the web tiles are
+# identical to the ones in the app. Reformatting it would make a diff
+# against their copy unreadable for no gain.
+src/data/profile-patterns.json
