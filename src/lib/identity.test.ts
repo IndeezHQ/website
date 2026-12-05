@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { canEdit, showsCapacity, showsGenres, type Identity } from "./identity";
+import { parseTheme } from "./theme";
 
 /**
  * The shape and the field rules, which the client form imports.
@@ -23,6 +24,7 @@ const base: Identity = {
   avatarKey: null,
   bannerKey: null,
   myRole: "owner",
+  theme: parseTheme(null),
 };
 
 describe("canEdit", () => {

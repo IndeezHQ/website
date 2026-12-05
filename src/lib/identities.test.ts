@@ -57,6 +57,16 @@ describe("getMyIdentities", () => {
         avatarKey: "avatars/a.jpg",
         bannerKey: null,
         myRole: "owner",
+        theme: {
+          colors: {
+            text: "#FFFFFF",
+            accent: "#E84B8A",
+            background: "#07070A",
+          },
+          font: null,
+          overlay: null,
+          photo: { shape: "circle", frame: null },
+        },
       },
     ]);
     expect(rpc).toHaveBeenCalledWith("get_my_identities");

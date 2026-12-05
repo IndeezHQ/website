@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { EditLink } from "./edit-link";
 import { ProfileHeader } from "./profile-header";
 import { ThemeBackground } from "./theme-background";
 
@@ -90,11 +91,8 @@ export default async function ProfilePage({ params }: Props) {
     <>
       <ThemeBackground theme={profile.theme} />
 
-      {/* Full bleed, so it sits outside the reading column. */}
-      <ProfileHeader profile={profile} />
-
       <main
-        className="mx-auto w-full max-w-3xl flex-1 px-6 pb-16"
+        className="mx-auto w-full max-w-2xl flex-1 px-5 pt-8 pb-16"
         style={{
           color: colors.text,
           // The key is the family name, which is the app's rule. Unknown
@@ -103,6 +101,10 @@ export default async function ProfilePage({ params }: Props) {
           fontFamily: font ? `"${font}", var(--font-sans)` : undefined,
         }}
       >
+        <EditLink profileId={profile.profileId} />
+
+        <ProfileHeader profile={profile} />
+
         <p className="mt-4 flex flex-wrap items-center gap-x-3 text-[13px]">
           {profile.verified && (
             <span

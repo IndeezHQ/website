@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { saveProfile, type SaveResult } from "./actions";
+import { ThemeFields } from "./theme-fields";
 
 import { showsCapacity, showsGenres, type Identity } from "@/lib/identity";
 
@@ -119,6 +120,8 @@ export function ProfileForm({ identity }: { identity: Identity }) {
           />
         </label>
       )}
+
+      <ThemeFields theme={identity.theme} />
 
       <div className="mt-2 flex items-center gap-4">
         <button

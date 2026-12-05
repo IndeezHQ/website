@@ -11,7 +11,11 @@ import { SHAPE_STYLE } from "@/lib/theme";
  * app picks the same way, and a fan who has never uploaded a banner is
  * the common case, so the hero is not an edge case.
  *
- * Values are the app's, in React Native points read as CSS pixels.
+ * The app's values are phone points. Taken literally on a desktop they
+ * are enormous: a full-bleed 2:1 banner is 720px of picture before you
+ * reach a name set at 44px. So the proportions are the app's and the
+ * scale is not. The banner sits in the reading column, square cornered,
+ * and the name takes the app's "title" step rather than its "hero" one.
  *
  * Deliberately not copied: the torn-paper edge where the banner meets the
  * background, and the type-specific default banners. Those are the app's
@@ -63,9 +67,9 @@ function BannerHeader({ profile }: { profile: ProfileCard }) {
       </div>
 
       {/* Below the banner, not over it. The app does not overlap them. */}
-      <div className="mt-1.5 flex items-center gap-4 px-6">
+      <div className="mt-4 flex items-center gap-4">
         <div
-          className={`w-[88px] shrink-0 overflow-hidden ${shape.className}`}
+          className={`w-16 shrink-0 overflow-hidden sm:w-[72px] ${shape.className}`}
           style={{ aspectRatio: shape.aspect, backgroundColor: "#1A1A24" }}
         >
           <RemoteImage
@@ -84,7 +88,7 @@ function BannerHeader({ profile }: { profile: ProfileCard }) {
           </p>
 
           <h1
-            className="mt-0.5 text-[44px] leading-[1.05] font-black tracking-tight"
+            className="mt-0.5 text-2xl leading-[1.1] font-black tracking-tight sm:text-[30px]"
             style={{
               color: colors.text,
               fontFamily: font ? `"${font}", var(--font-sans)` : undefined,
@@ -94,7 +98,7 @@ function BannerHeader({ profile }: { profile: ProfileCard }) {
           </h1>
 
           {/* A fixed grey here, unlike the hero, which matches the app. */}
-          <p className="mt-0.5 text-[16px]" style={{ color: "#B8B8C7" }}>
+          <p className="mt-0.5 text-sm" style={{ color: "#B8B8C7" }}>
             @{profile.handle}
           </p>
 
@@ -115,10 +119,10 @@ function PhotoHero({ profile }: { profile: ProfileCard }) {
   const shape = SHAPE_STYLE[photo.shape];
 
   return (
-    <header className="flex flex-col items-center px-6 pt-6 pb-2.5">
+    <header className="flex flex-col items-center pt-4 pb-2.5">
       {/* 44% of the column, never past 212px. */}
       <div
-        className={`w-[min(44%,212px)] overflow-hidden ${shape.className}`}
+        className={`w-[min(44%,168px)] overflow-hidden ${shape.className}`}
         style={{ aspectRatio: shape.aspect, backgroundColor: "#1A1A24" }}
       >
         <RemoteImage
@@ -129,7 +133,7 @@ function PhotoHero({ profile }: { profile: ProfileCard }) {
       </div>
 
       <h1
-        className="mt-4 text-center text-[44px] leading-[1.05] font-black tracking-tight"
+        className="mt-4 text-center text-2xl leading-[1.1] font-black tracking-tight sm:text-[30px]"
         style={{
           color: colors.text,
           fontFamily: font ? `"${font}", var(--font-sans)` : undefined,
@@ -139,7 +143,7 @@ function PhotoHero({ profile }: { profile: ProfileCard }) {
       </h1>
 
       <p
-        className="mt-0.5 text-center text-[16px]"
+        className="mt-0.5 text-center text-sm"
         style={{
           color: colors.text,
           opacity: 0.7,

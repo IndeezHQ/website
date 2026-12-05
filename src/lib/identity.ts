@@ -11,6 +11,8 @@
  * a push to main or a manual build.
  */
 
+import type { Theme } from "./theme";
+
 export type Identity = {
   profileId: string;
   type: string;
@@ -32,6 +34,8 @@ export type Identity = {
    * should not be read as permission.
    */
   myRole: string | null;
+  /** The profile's own look. Gaps are filled with the app's defaults. */
+  theme: Theme;
 };
 
 /** Which roles may change a page. Mirrors has_page_role(..., 'editor'). */

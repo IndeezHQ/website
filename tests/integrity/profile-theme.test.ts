@@ -96,3 +96,24 @@ describe("patterns", () => {
     }
   });
 });
+
+describe("the pattern picker", () => {
+  it("offers exactly the tiles that can actually be drawn", async () => {
+    // A key offered in the editor and missing from the path file would be
+    // saved, sync to the app, and then draw nothing in either place.
+    const { PATTERN_CHOICES } = await import("@/lib/pattern-keys");
+    const { PATTERN_KEYS } = await import("@/lib/patterns");
+
+    expect(PATTERN_CHOICES.map((p) => p.key).sort()).toEqual(
+      [...PATTERN_KEYS].sort()
+    );
+  });
+
+  it("keeps the heavy paths out of the picker's module", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/lib/pattern-keys.ts", "utf8");
+    // Names and labels only. The eighteen paths are 392KB.
+    expect(src.length).toBeLessThan(4000);
+    expect(src).not.toContain("server-only");
+  });
+});

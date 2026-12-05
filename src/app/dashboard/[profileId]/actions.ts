@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import { getIdentity } from "@/lib/identities";
 import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_COLORS, HOSTED_FONTS } from "@/lib/theme";
+import { PATTERN_CHOICES } from "@/lib/pattern-keys";
 
 /**
  * Saving a profile.
@@ -77,6 +79,7 @@ export async function saveProfile(
   const supabase = await createClient();
   const { error } = await supabase.rpc("update_profile", {
     p_profile_id: profileId,
+    p_theme_config: readTheme(form),
     p_display_name: displayName,
     p_handle: handle || null,
     p_bio: text(form.get("bio")),
@@ -108,3 +111,58 @@ export async function saveProfile(
 
 const text = (v: FormDataEntryValue | null): string | null =>
   String(v ?? "").trim() || null;
+
+/**
+ * The look, read back off the form.
+ *
+ * Written whole rather than merged, because that is what the column is: a
+ * jsonb blob the app reads the same way. Sending a partial would leave
+ * whatever was there before, so turning a pattern off would be impossible.
+ *
+ * Everything is validated against the same lists the renderer uses. A font
+ * or pattern that is not on them would be stored, sync to the app, and
+ * then draw nothing in either place.
+ */
+function readTheme(form: FormData) {
+  const font = String(form.get("font") ?? "");
+  const pattern = String(form.get("pattern") ?? "");
+  const shape = String(form.get("shape") ?? "circle");
+
+  const known = PATTERN_CHOICES.some((p) => p.key === pattern);
+
+  return {
+    colors: {
+      text: hexOr(form.get("color_text"), DEFAULT_COLORS.text),
+      accent: hexOr(form.get("color_accent"), DEFAULT_COLORS.accent),
+      background: hexOr(
+        form.get("color_background"),
+        DEFAULT_COLORS.background
+      ),
+    },
+    font: font in HOSTED_FONTS ? font : null,
+    // No pattern at all, rather than a pattern with no key.
+    overlay: known
+      ? {
+          pattern,
+          color: hexOr(form.get("pattern_color"), DEFAULT_COLORS.accent),
+          scale: clamp(Number(form.get("pattern_scale")), 20, 400, 160),
+          opacity: clamp(Number(form.get("pattern_opacity")), 0, 1, 0.3),
+        }
+      : null,
+    photo: {
+      shape: ["circle", "square", "portrait", "star"].includes(shape)
+        ? shape
+        : "circle",
+      // Frames are not editable here yet, so whatever is set stays.
+      frame: String(form.get("frame") ?? "") || null,
+    },
+  };
+}
+
+const hexOr = (v: FormDataEntryValue | null, fallback: string): string => {
+  const s = String(v ?? "").trim();
+  return /^#[0-9a-fA-F]{6}$/.test(s) ? s : fallback;
+};
+
+const clamp = (n: number, lo: number, hi: number, fallback: number): number =>
+  Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;

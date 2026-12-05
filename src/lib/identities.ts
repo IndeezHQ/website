@@ -2,6 +2,7 @@ import "server-only";
 
 import { createClient, isConfigured } from "./supabase/server";
 import type { Identity } from "./identity";
+import { parseTheme } from "./theme";
 
 /**
  * Fetching the profiles a signed in person may act as.
@@ -53,6 +54,7 @@ function toIdentity(row: Record<string, unknown>): Identity {
     avatarKey: asText(row.avatar_key),
     bannerKey: asText(row.banner_key),
     myRole: asText(row.my_role),
+    theme: parseTheme(row.theme_config),
   };
 }
 
