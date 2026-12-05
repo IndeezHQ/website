@@ -39,6 +39,15 @@ export type Identity = {
   myRole: string | null;
   /** The profile's own look. Gaps are filled with the app's defaults. */
   theme: Theme;
+  /**
+   * `theme_config` exactly as stored, before parsing.
+   *
+   * Kept so a save can merge rather than replace. The column is a blob
+   * the app owns, and this codebase only knows four of its keys: writing
+   * the parsed shape back would silently drop anything the app added
+   * that the web has not been told about yet.
+   */
+  themeRaw: Record<string, unknown>;
 };
 
 /** Which roles may change a page. Mirrors has_page_role(..., 'editor'). */

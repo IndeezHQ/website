@@ -75,6 +75,7 @@ describe("getMyIdentities", () => {
           overlay: null,
           photo: { shape: "circle", frame: null },
         },
+        themeRaw: {},
       },
     ]);
     expect(rpc).toHaveBeenCalledWith("get_my_identities");

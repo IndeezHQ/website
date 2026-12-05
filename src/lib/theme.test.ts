@@ -196,3 +196,31 @@ describe("which header a profile gets", () => {
     expect(pick("fan", null)).toBe("hero");
   });
 });
+
+describe("saving a theme the app owns", () => {
+  /**
+   * The web knows four keys of theme_config. The column belongs to the
+   * app and may hold more. Replacing the blob with only what this
+   * codebase understands would quietly delete the rest the first time
+   * somebody edited their bio here, and nothing would report it.
+   */
+  const merge = (existing: Record<string, unknown>, mine: object) => ({
+    ...existing,
+    ...mine,
+  });
+
+  it("carries through a key the web has never heard of", () => {
+    const stored = { colors: { text: "#fff" }, somethingNew: { a: 1 } };
+    const saved = merge(stored, { colors: { text: "#000" }, font: null });
+
+    expect(saved).toMatchObject({ somethingNew: { a: 1 } });
+  });
+
+  it("still replaces the keys it does own, outright", () => {
+    // A partial would make turning a pattern off impossible.
+    const stored = { overlay: { pattern: "stars", opacity: 0.4 } };
+    const saved = merge(stored, { overlay: null });
+
+    expect(saved.overlay).toBeNull();
+  });
+});

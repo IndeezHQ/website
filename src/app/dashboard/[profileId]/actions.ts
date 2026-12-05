@@ -79,7 +79,7 @@ export async function saveProfile(
   const supabase = await createClient();
   const { error } = await supabase.rpc("update_profile", {
     p_profile_id: profileId,
-    p_theme_config: readTheme(form),
+    p_theme_config: readTheme(form, identity.themeRaw),
     // Empty means "no change", not "remove": there is no way to clear a
     // picture here, and sending null on every save would wipe one set in
     // the app the first time somebody edited their bio on the web.
@@ -120,15 +120,17 @@ const text = (v: FormDataEntryValue | null): string | null =>
 /**
  * The look, read back off the form.
  *
- * Written whole rather than merged, because that is what the column is: a
- * jsonb blob the app reads the same way. Sending a partial would leave
- * whatever was there before, so turning a pattern off would be impossible.
+ * The four keys this codebase knows are replaced outright, because a
+ * partial would make turning a pattern off impossible. Anything else
+ * already in the blob is carried through untouched: the column belongs to
+ * the app, and a key the web has never been told about must survive
+ * somebody editing their bio here.
  *
  * Everything is validated against the same lists the renderer uses. A font
  * or pattern that is not on them would be stored, sync to the app, and
  * then draw nothing in either place.
  */
-function readTheme(form: FormData) {
+function readTheme(form: FormData, existing: Record<string, unknown>) {
   const font = String(form.get("font") ?? "");
   const pattern = String(form.get("pattern") ?? "");
   const shape = String(form.get("shape") ?? "circle");
@@ -136,6 +138,7 @@ function readTheme(form: FormData) {
   const known = PATTERN_CHOICES.some((p) => p.key === pattern);
 
   return {
+    ...existing,
     colors: {
       text: hexOr(form.get("color_text"), DEFAULT_COLORS.text),
       accent: hexOr(form.get("color_accent"), DEFAULT_COLORS.accent),

@@ -27,6 +27,7 @@ const base: Identity = {
   bannerUrl: null,
   myRole: "owner",
   theme: parseTheme(null),
+  themeRaw: {},
 };
 
 describe("canEdit", () => {

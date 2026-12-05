@@ -87,6 +87,10 @@ function toIdentity(row: Record<string, unknown>): Identity {
     bannerUrl: null,
     myRole: asText(row.my_role),
     theme: parseTheme(row.theme_config),
+    themeRaw:
+      row.theme_config && typeof row.theme_config === "object"
+        ? (row.theme_config as Record<string, unknown>)
+        : {},
   };
 }
 
