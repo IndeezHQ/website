@@ -111,15 +111,18 @@ export function ProfileSwitcher({
           ))}
         </ul>
 
-        {/*
-          Creating a page is a real flow: a type, a handle, and fields
-          that differ per type. Saying where it lives beats a button that
-          opens something half-built.
-        */}
-        <p className="text-faint border-line-soft mt-5 border-t pt-4 text-xs leading-relaxed">
-          New artist, label, venue or record store pages are made in the{" "}
-          {site.name} app. They turn up here once they exist.
-        </p>
+        <div className="border-line-soft mt-5 border-t pt-4">
+          <Link
+            href="/dashboard/new"
+            className="border-line hover:border-fg/30 block rounded-xl border border-dashed px-4 py-3 text-center text-sm transition-colors"
+          >
+            Create a page
+          </Link>
+          <p className="text-faint mt-2 text-xs leading-relaxed">
+            An artist, a label, a venue or a record store. It gets its own
+            handle and its own page on {site.name}.
+          </p>
+        </div>
       </div>
     </dialog>
   );

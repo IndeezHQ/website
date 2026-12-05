@@ -48,7 +48,7 @@ export function ViewProfileCard({
               View
             </Link>
           )}
-          {many && (
+          {many ? (
             <button
               type="button"
               onClick={() => setOpen(true)}
@@ -57,6 +57,16 @@ export function ViewProfileCard({
               Switch profile
               <span className="text-faint ml-1.5">{identities.length}</span>
             </button>
+          ) : (
+            /* The switcher is where "create a page" lives, and it only
+               appears once there is something to switch between. Someone
+               with just their fan profile needs a way in too. */
+            <Link
+              href="/dashboard/new"
+              className="border-line hover:border-fg/30 rounded-full border px-4 py-1.5 text-xs transition-colors"
+            >
+              Create a page
+            </Link>
           )}
         </div>
       </div>
