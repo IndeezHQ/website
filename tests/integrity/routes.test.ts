@@ -141,3 +141,21 @@ describe("the old Google Sites paths still redirect", () => {
     }
   });
 });
+
+describe("the dashboard's doors", () => {
+  it("only shows the newsroom to staff", () => {
+    // Not security, /staff gates itself in Postgres. But a door that
+    // 404s for most people is worse than no door.
+    const src = readFileSync("src/app/dashboard/page.tsx", "utf8");
+    expect(src).toMatch(/session\?\.isStaff\s*&&/);
+  });
+
+  it("points every door at a route that exists", () => {
+    const src = readFileSync("src/app/dashboard/page.tsx", "utf8");
+    const hrefs = [...src.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
+
+    for (const href of hrefs) {
+      expect(routes.has(href.split("#")[0]), href).toBe(true);
+    }
+  });
+});
