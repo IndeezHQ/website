@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Player } from "./player";
@@ -15,13 +16,13 @@ import type { Track } from "@/lib/track";
  */
 
 const resolveStreams = vi.fn();
+const resolveArtwork = vi.fn();
 const logPlay = vi.fn();
-const getArtwork = vi.fn();
 
 vi.mock("./actions", () => ({
   resolveStreams: (ids: string[]) => resolveStreams(ids),
+  resolveArtwork: (ids: string[]) => resolveArtwork(ids),
   logPlay: (id: string) => logPlay(id),
-  getArtwork: (id: string) => getArtwork(id),
 }));
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -61,13 +62,16 @@ beforeEach(() => {
     ],
     expiresAt: Date.now() + 290_000,
   });
-  getArtwork.mockResolvedValue(null);
+  resolveArtwork.mockResolvedValue({
+    urls: [{ songId: A, url: "https://signed/a-160.jpg" }],
+    expiresAt: Date.now() + 3_590_000,
+  });
 });
 
 afterEach(() => {
   resolveStreams.mockReset();
+  resolveArtwork.mockReset();
   logPlay.mockReset();
-  getArtwork.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -264,6 +268,94 @@ describe("a signature that runs out mid-track", () => {
     fireEvent.error(audio());
     expect(await screen.findByText(/could not load/i)).toBeInTheDocument();
     expect(resolveStreams).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("cover art", () => {
+  it("resolves the whole list in one call, not one call per song", async () => {
+    render(<Player tracks={tracks} />);
+
+    await waitFor(() => expect(resolveArtwork).toHaveBeenCalledTimes(1));
+    expect(resolveArtwork).toHaveBeenCalledWith([A, B]);
+  });
+
+  it("pages at five hundred, which is the function's ceiling", async () => {
+    const many = Array.from({ length: 1200 }, (_, n) => ({
+      ...tracks[0],
+      songId: `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`,
+    }));
+
+    render(<Player tracks={many} />);
+
+    await waitFor(() => expect(resolveArtwork).toHaveBeenCalledTimes(3));
+    const sent = resolveArtwork.mock.calls.map(([ids]) => ids.length);
+    expect(sent).toEqual([500, 500, 200]);
+  });
+
+  it("survives React running the effect twice", async () => {
+    /*
+     * The bug this is here for: an earlier version pushed the expiry
+     * forward before fetching, so React's second pass saw "already
+     * done", bailed, and the first pass's answer was thrown away by its
+     * own cleanup. No covers at all, and nothing in the console. A
+     * browser caught it and the tests did not, because render() does
+     * not double-invoke on its own.
+     */
+    render(
+      <StrictMode>
+        <Player tracks={tracks} />
+      </StrictMode>
+    );
+
+    await waitFor(() =>
+      expect(
+        document.querySelector("img[src='https://signed/a-160.jpg']")
+      ).not.toBeNull()
+    );
+    // Once, not twice: the flag stops the second pass refetching.
+    expect(resolveArtwork).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a cover where there is one and falls back where there is not", async () => {
+    render(<Player tracks={tracks} />);
+    await waitFor(() => expect(resolveArtwork).toHaveBeenCalled());
+
+    // A has a cover. B was omitted from the answer, which is how the
+    // function says a song has none, so its row takes the fallback.
+    await waitFor(() =>
+      expect(
+        document.querySelector("img[src='https://signed/a-160.jpg']")
+      ).not.toBeNull()
+    );
+    expect(
+      document.querySelectorAll("img[src='/brand/favicon.png']").length
+    ).toBeGreaterThan(0);
+  });
+
+  it("does not ask again while the hour is still good", async () => {
+    render(<Player tracks={tracks} />);
+    await waitFor(() => expect(resolveArtwork).toHaveBeenCalledTimes(1));
+
+    // A track change is the heartbeat, and it must not restampede.
+    await start("First One", "a.mp3");
+    fireEvent.click(screen.getByLabelText("Next"));
+    await waitFor(() => expect(audio().src).toContain("b.mp3"));
+
+    expect(resolveArtwork).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again once the signatures have expired", async () => {
+    resolveArtwork.mockResolvedValueOnce({
+      urls: [{ songId: A, url: "https://signed/old.jpg" }],
+      expiresAt: Date.now() - 1,
+    });
+
+    render(<Player tracks={tracks} />);
+    await waitFor(() => expect(resolveArtwork).toHaveBeenCalledTimes(1));
+
+    await start("First One", "a.mp3");
+    fireEvent.click(screen.getByLabelText("Next"));
+    await waitFor(() => expect(resolveArtwork).toHaveBeenCalledTimes(2));
   });
 });
 

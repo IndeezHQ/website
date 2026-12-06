@@ -1,6 +1,5 @@
 "use server";
 
-import { getSongCard } from "@/lib/song";
 import { createClient, isConfigured } from "@/lib/supabase/server";
 import type { Streams } from "@/lib/track";
 
@@ -29,32 +28,37 @@ import type { Streams } from "@/lib/track";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The current track and a prefetch or two. Not a whole library. */
-const MAX_BATCH = 10;
+const MAX_STREAMS = 10;
+
+/** The artwork function's own ceiling. Over it is a 400. */
+const MAX_ARTWORK = 500;
 
 /**
- * Playable URLs for a handful of songs.
+ * Both batch functions, which answer in the same shape on purpose.
  *
- * Returns what it could resolve and says nothing about the rest: a song
- * taken down between loading the library and reaching it in the queue is
- * an ordinary thing, not an error worth throwing at somebody mid-listen.
+ * Returns what it could resolve and says nothing about the rest. Neither
+ * function promises one row per id: a song the caller may not see, or one
+ * with no cover of its own, is simply absent. Map by id, never by index.
  */
-export async function resolveStreams(songIds: string[]): Promise<Streams> {
+async function batch(
+  name: "songs-stream-batch" | "songs-artwork-batch",
+  songIds: string[],
+  limit: number
+): Promise<Streams> {
   const ids = [...new Set(songIds.filter((id) => UUID.test(id)))].slice(
     0,
-    MAX_BATCH
+    limit
   );
   const empty: Streams = { urls: [], expiresAt: 0 };
   if (!ids.length || !isConfigured()) return empty;
 
   const supabase = await createClient();
-  const { data, error } = await supabase.functions.invoke(
-    // Not "songs-stream". See rule 1 above.
-    "songs-stream-batch",
-    { body: { song_ids: ids } }
-  );
+  const { data, error } = await supabase.functions.invoke(name, {
+    body: { song_ids: ids },
+  });
 
   if (error) {
-    console.error("songs-stream-batch failed:", error.message);
+    console.error(`${name} failed:`, error.message);
     return empty;
   }
 
@@ -69,14 +73,31 @@ export async function resolveStreams(songIds: string[]): Promise<Streams> {
       }))
       .filter((u: { songId: string; url: string }) => u.songId && u.url),
     /*
-     * Five minutes at the time of writing, but read from the response
-     * rather than assumed, and shaded by ten seconds so a URL is never
-     * handed to the audio element in the instant before it dies.
+     * Read from the response rather than assumed, and shaded by ten
+     * seconds so a URL is never handed over in the instant before it
+     * dies. Five minutes for audio, an hour for artwork.
      */
     expiresAt:
       Date.now() +
       (Number.isFinite(seconds) && seconds > 0 ? seconds - 10 : 0) * 1000,
   };
+}
+
+/** Playable URLs. Never through the function that logs a play. */
+export async function resolveStreams(songIds: string[]): Promise<Streams> {
+  return batch("songs-stream-batch", songIds, MAX_STREAMS);
+}
+
+/**
+ * Cover art, already rendered at 160 square by the function.
+ *
+ * A song with no cover of its own comes back absent rather than with a
+ * placeholder, which is what the empty state in the list is for. Records
+ * nothing, so re-resolving an expired hour costs the same as the first
+ * call.
+ */
+export async function resolveArtwork(songIds: string[]): Promise<Streams> {
+  return batch("songs-artwork-batch", songIds, MAX_ARTWORK);
 }
 
 /**
@@ -101,18 +122,4 @@ export async function logPlay(songId: string): Promise<void> {
     .insert({ user_id: user.id, song_id: songId });
 
   if (error) console.error("play_events insert failed:", error.message);
-}
-
-/**
- * Artwork for the song on screen, signed.
- *
- * `get_liked_songs` returns a storage key and nothing here can sign one,
- * so this goes the long way round through the share pages' `song-card`
- * function, which signs artwork server side already. One song at a time,
- * which is why the library list has no thumbnails yet.
- */
-export async function getArtwork(songId: string): Promise<string | null> {
-  if (!UUID.test(songId)) return null;
-  const card = await getSongCard(songId);
-  return card?.artworkUrl ?? null;
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getArtwork, logPlay, resolveStreams } from "./actions";
+import { logPlay, resolveArtwork, resolveStreams } from "./actions";
 import { Transport, type TransportName } from "./transport-icons";
 
 import { RemoteImage } from "@/components/remote-image";
@@ -50,7 +50,11 @@ export function Player({ tracks }: { tracks: Track[] }) {
   const [loading, setLoading] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [artwork, setArtwork] = useState<string | null>(null);
+  /** Cover art for the whole list, by song. Absent means no cover. */
+  const [artwork, setArtwork] = useState(new Map<string, string>());
+  const artworkExpiry = useRef(0);
+  /** One artwork fetch at a time, however often this effect re-runs. */
+  const fetchingArt = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   const current = index === null ? null : (tracks[index] ?? null);
@@ -83,7 +87,6 @@ export function Player({ tracks }: { tracks: Track[] }) {
     setIndex(at);
     setProblem(null);
     setLoading(true);
-    setArtwork(null);
     setPosition(0);
     setDuration(0);
   }, []);
@@ -125,12 +128,60 @@ export function Player({ tracks }: { tracks: Track[] }) {
         if (generation.current === mine) setPlaying(false);
       }
     })();
-
-    // Artwork is a separate round trip and must never hold up audio.
-    void getArtwork(track.songId).then((url) => {
-      if (generation.current === mine) setArtwork(url);
-    });
   }, [index, tracks, ensure]);
+
+  /*
+   * Artwork for the whole list, in one call per five hundred songs.
+   *
+   * Signed URLs, not images: the covers themselves are lazy, so a long
+   * library costs one round trip and only fetches what somebody scrolls
+   * to. If libraries ever get big enough for the JSON to matter, a
+   * visible-slice fetch would go here.
+   *
+   * Guarded by a flag rather than by the clock. An earlier version
+   * pushed the expiry forward before fetching, which read as "already
+   * done" to React's second pass in development and threw the answer
+   * away every time: no covers at all, and nothing in the console.
+   *
+   * Re-run when the hour is up, using a track change as the heartbeat
+   * rather than a timer. Resolving records nothing.
+   */
+  useEffect(() => {
+    if (!tracks.length || fetchingArt.current) return;
+    if (Date.now() < artworkExpiry.current) return;
+
+    fetchingArt.current = true;
+    void (async () => {
+      try {
+        const pages = [];
+        for (let at = 0; at < tracks.length; at += 500) {
+          pages.push(tracks.slice(at, at + 500).map((t) => t.songId));
+        }
+
+        const answers = await Promise.all(pages.map(resolveArtwork));
+
+        const next = new Map<string, string>();
+        let soonest = Infinity;
+        for (const { urls, expiresAt } of answers) {
+          for (const u of urls) next.set(u.songId, u.url);
+          soonest = Math.min(soonest, expiresAt);
+        }
+
+        /* Every page has to have answered before the hour is banked. One
+           that failed came back with no expiry at all, so the whole lot
+           is retried shortly rather than left short of covers until the
+           hour is out. */
+        artworkExpiry.current =
+          Number.isFinite(soonest) && soonest > 0
+            ? soonest
+            : Date.now() + 60_000;
+
+        setArtwork(next);
+      } finally {
+        fetchingArt.current = false;
+      }
+    })();
+  }, [tracks, index]);
 
   const skip = useCallback(
     (by: number) => {
@@ -193,11 +244,12 @@ export function Player({ tracks }: { tracks: Track[] }) {
     const session = navigator.mediaSession;
     if (!session || !current) return;
 
+    const cover = artwork.get(current.songId);
     session.metadata = new MediaMetadata({
       title: current.title,
       artist: current.artistName,
       album: current.labelName ?? undefined,
-      artwork: artwork ? [{ src: artwork }] : undefined,
+      artwork: cover ? [{ src: cover, sizes: "160x160" }] : undefined,
     });
 
     session.setActionHandler("play", toggle);
@@ -236,7 +288,7 @@ export function Player({ tracks }: { tracks: Track[] }) {
               className="hover:bg-surface/70 flex w-full items-center gap-4 px-2 py-3 text-left transition-colors"
             >
               <span
-                className={`w-6 shrink-0 text-center text-xs tabular-nums ${
+                className={`w-5 shrink-0 text-center text-xs tabular-nums ${
                   at === index ? "text-accent" : "text-faint"
                 }`}
               >
@@ -246,6 +298,14 @@ export function Player({ tracks }: { tracks: Track[] }) {
                   at + 1
                 )}
               </span>
+              <span className="size-10 shrink-0 overflow-hidden rounded">
+                <RemoteImage
+                  src={artwork.get(track.songId) ?? null}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </span>
+
               <span className="min-w-0 flex-1">
                 <span
                   className={`block truncate text-sm ${
@@ -267,7 +327,7 @@ export function Player({ tracks }: { tracks: Track[] }) {
       {current && (
         <NowPlaying
           track={current}
-          artwork={artwork}
+          artwork={artwork.get(current.songId) ?? null}
           playing={playing}
           loading={loading}
           problem={problem}

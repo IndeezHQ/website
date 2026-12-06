@@ -149,17 +149,41 @@ describe("logPlay", () => {
   });
 });
 
-describe("getArtwork", () => {
-  it("goes the long way round through the share card", async () => {
-    getSongCard.mockResolvedValue({ artworkUrl: "https://signed/art.jpg" });
-    const { getArtwork } = await load();
-    await expect(getArtwork(A)).resolves.toBe("https://signed/art.jpg");
+describe("resolveArtwork", () => {
+  it("asks the artwork function, which records nothing either", async () => {
+    invoke.mockResolvedValue({
+      data: {
+        urls: [{ song_id: A, url: "https://signed/thumb.jpg" }],
+        expires_in: 3600,
+      },
+      error: null,
+    });
+
+    const { resolveArtwork } = await load();
+    const out = await resolveArtwork([A, B]);
+
+    expect(invoke).toHaveBeenCalledWith("songs-artwork-batch", {
+      body: { song_ids: [A, B] },
+    });
+    // B had no cover of its own, so it is simply absent. Map by id.
+    expect(out.urls).toEqual([{ songId: A, url: "https://signed/thumb.jpg" }]);
   });
 
-  it("is null rather than an error when there is none", async () => {
-    getSongCard.mockResolvedValue(null);
-    const { getArtwork } = await load();
-    await expect(getArtwork(A)).resolves.toBeNull();
-    await expect(getArtwork("nope")).resolves.toBeNull();
+  it("sends at most the five hundred the function accepts", async () => {
+    invoke.mockResolvedValue({
+      data: { urls: [], expires_in: 3600 },
+      error: null,
+    });
+
+    const many = Array.from(
+      { length: 600 },
+      (_, n) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`
+    );
+
+    const { resolveArtwork } = await load();
+    await resolveArtwork(many);
+
+    // Over it is a 400 rather than a truncated answer.
+    expect(invoke.mock.calls[0][1].body.song_ids).toHaveLength(500);
   });
 });

@@ -190,7 +190,9 @@ like, follow, search, attendance and saved-track RPCs are all live.
 **Notable work:** see [Where parity is not a copy](#where-parity-is-not-a-copy).
 
 **Already shipped:** the player at `/player`, playing the saved songs of
-whichever profile you are acting as. Two things to know about it.
+whichever profile you are acting as, with cover art from
+`songs-artwork-batch` (160 square, signed, one call per five hundred
+songs). Two things to know about it.
 
 A play is logged by the website itself, with one insert into `play_events`
 when audio actually starts. It has to be: the `songs-stream` edge function
