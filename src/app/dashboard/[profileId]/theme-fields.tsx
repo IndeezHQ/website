@@ -3,7 +3,9 @@
 import { useState } from "react";
 
 import { FontPicker } from "./font-picker";
+import { FramePicker } from "./frame-picker";
 
+import { frame } from "@/lib/frames";
 import { PATTERN_CHOICES } from "@/lib/pattern-keys";
 import { type Theme } from "@/lib/theme";
 
@@ -43,6 +45,20 @@ export function ThemeFields({ theme }: { theme: Theme }) {
   );
   const [scale, setScale] = useState(theme.overlay?.scale ?? 160);
   const [opacity, setOpacity] = useState(theme.overlay?.opacity ?? 0.3);
+  const [shape, setShape] = useState<string>(theme.photo.shape);
+  const [frameKey, setFrameKey] = useState(theme.photo.frame ?? "");
+
+  /*
+   * A frame is cut for one shape and would draw nothing over another, so
+   * changing the shape drops it. Only a frame we recognise, though: an
+   * unknown key came from a newer app build and we have no idea what
+   * shape it belongs to, so it is left alone rather than guessed at.
+   */
+  function changeShape(next: string) {
+    setShape(next);
+    const current = frame(frameKey);
+    if (current && current.shape !== next) setFrameKey("");
+  }
 
   return (
     <fieldset className="border-line-soft mt-2 flex flex-col gap-4 rounded-2xl border p-5">
@@ -106,7 +122,8 @@ export function ThemeFields({ theme }: { theme: Theme }) {
         Photo shape
         <select
           name="shape"
-          defaultValue={theme.photo.shape}
+          value={shape}
+          onChange={(e) => changeShape(e.target.value)}
           className={`${field} normal-case`}
         >
           {SHAPES.map((s) => (
@@ -175,9 +192,7 @@ export function ThemeFields({ theme }: { theme: Theme }) {
         </div>
       )}
 
-      {/* Frames are not editable yet, so whatever is set has to survive a
-          save rather than being quietly cleared. */}
-      <input type="hidden" name="frame" value={theme.photo.frame ?? ""} />
+      <FramePicker shape={shape} value={frameKey} onChange={setFrameKey} />
     </fieldset>
   );
 }

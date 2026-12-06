@@ -1,7 +1,7 @@
+import { ProfilePhoto } from "@/components/profile-photo";
 import { RemoteImage } from "@/components/remote-image";
 import { PROFILE_TYPE_LABEL } from "@/lib/identity";
 import type { ProfileCard } from "@/lib/profile-card";
-import { SHAPE_STYLE } from "@/lib/theme";
 
 /**
  * The profile header, in the app's two variants.
@@ -47,8 +47,7 @@ export function ProfileHeader({ profile }: { profile: ProfileCard }) {
 
 /** A: full-bleed banner, identity row beneath it, left aligned. */
 function BannerHeader({ profile }: { profile: ProfileCard }) {
-  const { colors, font, photo } = profile.theme;
-  const shape = SHAPE_STYLE[photo.shape];
+  const { colors, font } = profile.theme;
   const kicker = PROFILE_TYPE_LABEL[profile.type] ?? profile.type;
 
   return (
@@ -77,16 +76,12 @@ function BannerHeader({ profile }: { profile: ProfileCard }) {
 
       {/* Below the banner, not over it. The app does not overlap them. */}
       <div className="mt-4 flex items-center gap-4">
-        <div
-          className={`w-16 shrink-0 overflow-hidden sm:w-[72px] ${shape.className}`}
-          style={{ aspectRatio: shape.aspect, backgroundColor: "#1A1A24" }}
-        >
-          <RemoteImage
-            src={profile.avatarUrl}
-            alt=""
-            className="h-full w-full object-cover"
-          />
-        </div>
+        <ProfilePhoto
+          src={profile.avatarUrl}
+          theme={profile.theme}
+          bare="w-16 shrink-0 sm:w-[72px]"
+          framed="w-[104px] shrink-0 sm:w-[116px]"
+        />
 
         <div className="min-w-0 flex-1">
           <p
@@ -124,22 +119,18 @@ function BannerHeader({ profile }: { profile: ProfileCard }) {
 
 /** B: no banner. A large shaped photo leads a centred column. */
 function PhotoHero({ profile }: { profile: ProfileCard }) {
-  const { colors, font, photo } = profile.theme;
-  const shape = SHAPE_STYLE[photo.shape];
+  const { colors, font } = profile.theme;
 
   return (
     <header className="flex flex-col items-center pt-4 pb-2.5">
-      {/* 44% of the column, never past 212px. */}
-      <div
-        className={`w-[min(44%,168px)] overflow-hidden ${shape.className}`}
-        style={{ aspectRatio: shape.aspect, backgroundColor: "#1A1A24" }}
-      >
-        <RemoteImage
-          src={profile.avatarUrl}
-          alt=""
-          className="h-full w-full object-cover"
-        />
-      </div>
+      {/* 44% of the column bare, 70% framed, which is the app's ratio
+          between the two at this scale. */}
+      <ProfilePhoto
+        src={profile.avatarUrl}
+        theme={profile.theme}
+        bare="w-[min(44%,168px)]"
+        framed="w-[min(70%,270px)]"
+      />
 
       <h1
         className="mt-4 text-center text-2xl leading-[1.1] font-black tracking-tight sm:text-[30px]"

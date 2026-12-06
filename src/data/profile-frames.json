@@ -1,0 +1,888 @@
+{
+  "count": 42,
+  "note": "aperture_px is the hole in the webp's own pixel space; aperture_fractions are the same as fractions of the (square) canvas. The photo box = aperture (it includes a few % bleed so the photo tucks UNDER the frame's inner edge).",
+  "frames": [
+    {
+      "key": "circle-gilt-ring",
+      "pairsWithShape": "circle",
+      "file": "frames/circle-gilt-ring.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4992,
+        "centerY": 0.495,
+        "width": 0.7054,
+        "height": 0.7054
+      },
+      "aperture_px": {
+        "x": 113,
+        "y": 109,
+        "width": 542,
+        "height": 542
+      }
+    },
+    {
+      "key": "circle-sunburst",
+      "pairsWithShape": "circle",
+      "file": "frames/circle-sunburst.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.499,
+        "centerY": 0.4993,
+        "width": 0.6435,
+        "height": 0.6435
+      },
+      "aperture_px": {
+        "x": 136,
+        "y": 136,
+        "width": 494,
+        "height": 494
+      }
+    },
+    {
+      "key": "circle-noir",
+      "pairsWithShape": "circle",
+      "file": "frames/circle-noir.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4991,
+        "centerY": 0.4948,
+        "width": 0.6306,
+        "height": 0.6306
+      },
+      "aperture_px": {
+        "x": 141,
+        "y": 138,
+        "width": 484,
+        "height": 484
+      }
+    },
+    {
+      "key": "circle-ossuary",
+      "pairsWithShape": "circle",
+      "file": "frames/circle-ossuary.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.499,
+        "centerY": 0.498,
+        "width": 0.6934,
+        "height": 0.6934
+      },
+      "aperture_px": {
+        "x": 117,
+        "y": 116,
+        "width": 533,
+        "height": 533
+      }
+    },
+    {
+      "key": "circle-ouroboros",
+      "pairsWithShape": "circle",
+      "file": "frames/circle-ouroboros.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5042,
+        "centerY": 0.4819,
+        "width": 0.7486,
+        "height": 0.7486
+      },
+      "aperture_px": {
+        "x": 100,
+        "y": 83,
+        "width": 575,
+        "height": 575
+      }
+    },
+    {
+      "key": "portrait-acanthus",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-acanthus.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4966,
+        "width": 0.5701,
+        "height": 0.7119
+      },
+      "aperture_px": {
+        "x": 165,
+        "y": 108,
+        "width": 438,
+        "height": 547
+      }
+    },
+    {
+      "key": "portrait-baroque",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-baroque.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5,
+        "centerY": 0.4907,
+        "width": 0.553,
+        "height": 0.7122
+      },
+      "aperture_px": {
+        "x": 172,
+        "y": 103,
+        "width": 425,
+        "height": 547
+      }
+    },
+    {
+      "key": "portrait-gallery",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-gallery.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4981,
+        "centerY": 0.4981,
+        "width": 0.5087,
+        "height": 0.6971
+      },
+      "aperture_px": {
+        "x": 187,
+        "y": 115,
+        "width": 391,
+        "height": 535
+      }
+    },
+    {
+      "key": "portrait-wave",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-wave.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5004,
+        "centerY": 0.4982,
+        "width": 0.5546,
+        "height": 0.7594
+      },
+      "aperture_px": {
+        "x": 171,
+        "y": 91,
+        "width": 426,
+        "height": 583
+      }
+    },
+    {
+      "key": "portrait-antique-gilt",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-antique-gilt.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4997,
+        "centerY": 0.501,
+        "width": 0.563,
+        "height": 0.8122
+      },
+      "aperture_px": {
+        "x": 168,
+        "y": 73,
+        "width": 432,
+        "height": 624
+      }
+    },
+    {
+      "key": "portrait-verdigris",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-verdigris.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5004,
+        "centerY": 0.4993,
+        "width": 0.4996,
+        "height": 0.6562
+      },
+      "aperture_px": {
+        "x": 192,
+        "y": 131,
+        "width": 384,
+        "height": 504
+      }
+    },
+    {
+      "key": "portrait-ivory",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-ivory.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4993,
+        "width": 0.5328,
+        "height": 0.7296
+      },
+      "aperture_px": {
+        "x": 179,
+        "y": 103,
+        "width": 409,
+        "height": 560
+      }
+    },
+    {
+      "key": "portrait-onyx",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-onyx.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.5015,
+        "width": 0.4961,
+        "height": 0.6809
+      },
+      "aperture_px": {
+        "x": 193,
+        "y": 124,
+        "width": 381,
+        "height": 523
+      }
+    },
+    {
+      "key": "portrait-lacquer",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-lacquer.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4993,
+        "centerY": 0.5041,
+        "width": 0.4987,
+        "height": 0.6986
+      },
+      "aperture_px": {
+        "x": 192,
+        "y": 119,
+        "width": 383,
+        "height": 537
+      }
+    },
+    {
+      "key": "portrait-royal",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-royal.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4918,
+        "width": 0.3915,
+        "height": 0.623
+      },
+      "aperture_px": {
+        "x": 233,
+        "y": 138,
+        "width": 301,
+        "height": 478
+      }
+    },
+    {
+      "key": "portrait-ossuary",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-ossuary.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5007,
+        "centerY": 0.5014,
+        "width": 0.5312,
+        "height": 0.7581
+      },
+      "aperture_px": {
+        "x": 181,
+        "y": 94,
+        "width": 408,
+        "height": 582
+      }
+    },
+    {
+      "key": "portrait-serpent",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-serpent.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5111,
+        "centerY": 0.4921,
+        "width": 0.4752,
+        "height": 0.7356
+      },
+      "aperture_px": {
+        "x": 210,
+        "y": 95,
+        "width": 365,
+        "height": 565
+      }
+    },
+    {
+      "key": "portrait-mustard",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-mustard.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5004,
+        "centerY": 0.5008,
+        "width": 0.5745,
+        "height": 0.8085
+      },
+      "aperture_px": {
+        "x": 164,
+        "y": 74,
+        "width": 441,
+        "height": 621
+      }
+    },
+    {
+      "key": "portrait-deco",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-deco.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.5,
+        "width": 0.5415,
+        "height": 0.7698
+      },
+      "aperture_px": {
+        "x": 176,
+        "y": 88,
+        "width": 416,
+        "height": 591
+      }
+    },
+    {
+      "key": "portrait-doodle",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-doodle.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4982,
+        "width": 0.5139,
+        "height": 0.7522
+      },
+      "aperture_px": {
+        "x": 186,
+        "y": 94,
+        "width": 395,
+        "height": 578
+      }
+    },
+    {
+      "key": "portrait-comic",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-comic.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4993,
+        "centerY": 0.5,
+        "width": 0.5116,
+        "height": 0.7584
+      },
+      "aperture_px": {
+        "x": 187,
+        "y": 93,
+        "width": 393,
+        "height": 582
+      }
+    },
+    {
+      "key": "portrait-graffiti",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-graffiti.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5,
+        "centerY": 0.4963,
+        "width": 0.5074,
+        "height": 0.7676
+      },
+      "aperture_px": {
+        "x": 189,
+        "y": 86,
+        "width": 390,
+        "height": 590
+      }
+    },
+    {
+      "key": "portrait-neon-pink",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-pink.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4989,
+        "centerY": 0.4982,
+        "width": 0.6254,
+        "height": 0.911
+      },
+      "aperture_px": {
+        "x": 143,
+        "y": 33,
+        "width": 480,
+        "height": 700
+      }
+    },
+    {
+      "key": "portrait-neon-coral",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-coral.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4986,
+        "width": 0.6514,
+        "height": 0.9154
+      },
+      "aperture_px": {
+        "x": 134,
+        "y": 31,
+        "width": 500,
+        "height": 703
+      }
+    },
+    {
+      "key": "portrait-neon-red",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-red.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5007,
+        "centerY": 0.4982,
+        "width": 0.6481,
+        "height": 0.9203
+      },
+      "aperture_px": {
+        "x": 136,
+        "y": 29,
+        "width": 498,
+        "height": 707
+      }
+    },
+    {
+      "key": "portrait-neon-orange",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-orange.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4993,
+        "centerY": 0.4989,
+        "width": 0.6386,
+        "height": 0.9249
+      },
+      "aperture_px": {
+        "x": 138,
+        "y": 28,
+        "width": 490,
+        "height": 710
+      }
+    },
+    {
+      "key": "portrait-neon-yellow",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-yellow.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4993,
+        "width": 0.5582,
+        "height": 0.8275
+      },
+      "aperture_px": {
+        "x": 169,
+        "y": 66,
+        "width": 429,
+        "height": 636
+      }
+    },
+    {
+      "key": "portrait-neon-lime",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-lime.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4989,
+        "centerY": 0.4981,
+        "width": 0.6638,
+        "height": 0.9192
+      },
+      "aperture_px": {
+        "x": 128,
+        "y": 30,
+        "width": 510,
+        "height": 706
+      }
+    },
+    {
+      "key": "portrait-neon-turquoise",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-turquoise.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4985,
+        "centerY": 0.4978,
+        "width": 0.6376,
+        "height": 0.9112
+      },
+      "aperture_px": {
+        "x": 138,
+        "y": 32,
+        "width": 490,
+        "height": 700
+      }
+    },
+    {
+      "key": "portrait-neon-cyan",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-cyan.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4982,
+        "width": 0.6451,
+        "height": 0.936
+      },
+      "aperture_px": {
+        "x": 136,
+        "y": 23,
+        "width": 495,
+        "height": 719
+      }
+    },
+    {
+      "key": "portrait-neon-cobalt",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-cobalt.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4993,
+        "centerY": 0.4982,
+        "width": 0.6199,
+        "height": 0.9082
+      },
+      "aperture_px": {
+        "x": 145,
+        "y": 34,
+        "width": 476,
+        "height": 697
+      }
+    },
+    {
+      "key": "portrait-neon-violet",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-neon-violet.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4996,
+        "width": 0.6262,
+        "height": 0.9173
+      },
+      "aperture_px": {
+        "x": 143,
+        "y": 31,
+        "width": 481,
+        "height": 704
+      }
+    },
+    {
+      "key": "portrait-splatter-candy",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-candy.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4967,
+        "width": 0.5509,
+        "height": 0.8255
+      },
+      "aperture_px": {
+        "x": 172,
+        "y": 64,
+        "width": 423,
+        "height": 634
+      }
+    },
+    {
+      "key": "portrait-splatter-confetti",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-confetti.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4993,
+        "centerY": 0.4996,
+        "width": 0.5553,
+        "height": 0.8204
+      },
+      "aperture_px": {
+        "x": 170,
+        "y": 69,
+        "width": 426,
+        "height": 630
+      }
+    },
+    {
+      "key": "portrait-splatter-sunny",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-sunny.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5,
+        "centerY": 0.4964,
+        "width": 0.5467,
+        "height": 0.8321
+      },
+      "aperture_px": {
+        "x": 174,
+        "y": 62,
+        "width": 420,
+        "height": 639
+      }
+    },
+    {
+      "key": "portrait-splatter-rave",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-rave.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4985,
+        "centerY": 0.5007,
+        "width": 0.5598,
+        "height": 0.8186
+      },
+      "aperture_px": {
+        "x": 168,
+        "y": 70,
+        "width": 430,
+        "height": 629
+      }
+    },
+    {
+      "key": "portrait-splatter-tangerine",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-tangerine.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4985,
+        "centerY": 0.4926,
+        "width": 0.5325,
+        "height": 0.7778
+      },
+      "aperture_px": {
+        "x": 178,
+        "y": 80,
+        "width": 409,
+        "height": 597
+      }
+    },
+    {
+      "key": "portrait-splatter-galaxy",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-galaxy.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5004,
+        "centerY": 0.4965,
+        "width": 0.5244,
+        "height": 0.8429
+      },
+      "aperture_px": {
+        "x": 183,
+        "y": 58,
+        "width": 403,
+        "height": 647
+      }
+    },
+    {
+      "key": "portrait-splatter-electric",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-electric.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4996,
+        "centerY": 0.4968,
+        "width": 0.5395,
+        "height": 0.8383
+      },
+      "aperture_px": {
+        "x": 177,
+        "y": 60,
+        "width": 414,
+        "height": 644
+      }
+    },
+    {
+      "key": "portrait-splatter-fiesta",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-fiesta.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4982,
+        "centerY": 0.5007,
+        "width": 0.5328,
+        "height": 0.7806
+      },
+      "aperture_px": {
+        "x": 178,
+        "y": 85,
+        "width": 409,
+        "height": 600
+      }
+    },
+    {
+      "key": "portrait-splatter-sorbet",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-sorbet.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.4989,
+        "centerY": 0.5011,
+        "width": 0.5534,
+        "height": 0.8096
+      },
+      "aperture_px": {
+        "x": 171,
+        "y": 74,
+        "width": 425,
+        "height": 622
+      }
+    },
+    {
+      "key": "portrait-splatter-rainbow",
+      "pairsWithShape": "portrait",
+      "file": "frames/portrait-splatter-rainbow.webp",
+      "canvas": {
+        "width": 768,
+        "height": 768
+      },
+      "aperture_fractions": {
+        "centerX": 0.5,
+        "centerY": 0.5,
+        "width": 0.5476,
+        "height": 0.8351
+      },
+      "aperture_px": {
+        "x": 174,
+        "y": 63,
+        "width": 421,
+        "height": 641
+      }
+    }
+  ]
+}

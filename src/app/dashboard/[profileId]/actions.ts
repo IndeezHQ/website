@@ -161,10 +161,33 @@ function readTheme(form: FormData, existing: Record<string, unknown>) {
       shape: ["circle", "square", "portrait", "star"].includes(shape)
         ? shape
         : "circle",
-      // Frames are not editable here yet, so whatever is set stays.
-      frame: String(form.get("frame") ?? "") || null,
+      frame: readFrame(form, existing),
     },
   };
+}
+
+/**
+ * The frame key, which is deliberately not checked against our own list.
+ *
+ * The app ships frames before the website gets the art, and a key we do
+ * not recognise still belongs to the person who chose it. Rejecting one
+ * here would clear their frame the first time they edited a bio on the
+ * web, and it would come back cleared in the app. So the only test is
+ * that it looks like a key at all; anything else keeps what was stored.
+ *
+ * It is safe to store unrecognised: nothing renders a frame it cannot
+ * find, so the value never reaches the page.
+ */
+function readFrame(
+  form: FormData,
+  existing: Record<string, unknown>
+): string | null {
+  const raw = String(form.get("frame") ?? "").trim();
+  if (!raw) return null;
+  if (/^[A-Za-z0-9_-]{1,64}$/.test(raw)) return raw;
+
+  const photo = (existing.photo ?? {}) as Record<string, unknown>;
+  return typeof photo.frame === "string" ? photo.frame : null;
 }
 
 const hexOr = (v: FormDataEntryValue | null, fallback: string): string => {

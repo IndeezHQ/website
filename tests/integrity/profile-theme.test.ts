@@ -148,3 +148,83 @@ describe("the font picker", () => {
     expect(src).toContain("sr-only");
   });
 });
+
+describe("frames", () => {
+  it("carries every frame the app offers, with its aperture", async () => {
+    const { FRAMES } = await import("@/lib/frames");
+    const manifest = JSON.parse(
+      readFileSync("src/data/profile-frames.json", "utf8")
+    );
+
+    // The manifest is what the app sent. Drifting from it means a photo
+    // sits in the wrong hole, which looks like a bug in the art.
+    expect(FRAMES.length).toBe(manifest.count);
+    expect(FRAMES.map((f) => f.key)).toEqual(
+      manifest.frames.map((f: { key: string }) => f.key)
+    );
+
+    for (const f of FRAMES) {
+      const row = manifest.frames.find((m: { key: string }) => m.key === f.key);
+      expect(f.shape, f.key).toBe(row.pairsWithShape);
+      expect(f.aperture, f.key).toEqual(row.aperture_fractions);
+    }
+  });
+
+  it("serves the file for every frame it offers", async () => {
+    const { FRAMES, framePath } = await import("@/lib/frames");
+    for (const f of FRAMES) {
+      expect(existsSync(`public${framePath(f.key)}`), f.key).toBe(true);
+    }
+  });
+
+  it("draws nothing for a key it does not have", async () => {
+    // A profile made on a newer app build. Plain, never broken.
+    const { frame, frameFor } = await import("@/lib/frames");
+    expect(frame("not-a-frame")).toBeNull();
+    expect(frame(null)).toBeNull();
+    expect(frameFor("not-a-frame", "circle")).toBeNull();
+  });
+
+  it("refuses a frame cut for a different shape", async () => {
+    // A circle frame over a portrait photo would show the photo's
+    // corners through a round hole.
+    const { frameFor, framesForShape } = await import("@/lib/frames");
+
+    expect(frameFor("circle-noir", "circle")).not.toBeNull();
+    expect(frameFor("circle-noir", "portrait")).toBeNull();
+    expect(frameFor("portrait-deco", "circle")).toBeNull();
+    // The app has no frames for these two, so neither do we.
+    expect(framesForShape("square")).toEqual([]);
+    expect(framesForShape("star")).toEqual([]);
+  });
+
+  it("keeps the apertures inside the canvas they are cut from", async () => {
+    const { FRAMES } = await import("@/lib/frames");
+    for (const { key, aperture: a } of FRAMES) {
+      expect(a.centerX - a.width / 2, key).toBeGreaterThan(0);
+      expect(a.centerX + a.width / 2, key).toBeLessThan(1);
+      expect(a.centerY - a.height / 2, key).toBeGreaterThan(0);
+      expect(a.centerY + a.height / 2, key).toBeLessThan(1);
+    }
+  });
+});
+
+describe("the frame picker", () => {
+  it("keeps a key it cannot draw rather than clearing it", async () => {
+    // The app ships frames before the art reaches the website. Dropping
+    // one on save would clear somebody's choice in both places.
+    const src = readFileSync(
+      "src/app/dashboard/[profileId]/frame-picker.tsx",
+      "utf8"
+    );
+    expect(src).toContain("unknown");
+
+    const action = readFileSync(
+      "src/app/dashboard/[profileId]/actions.ts",
+      "utf8"
+    );
+    expect(action).toContain("readFrame");
+    // Not checked against our own list, on purpose.
+    expect(action).not.toMatch(/FRAMES\.|framesForShape/);
+  });
+});
