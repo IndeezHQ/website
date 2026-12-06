@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Discovery } from "./discovery";
 
+import type { Identity } from "@/lib/identity";
 import type { Track } from "@/lib/track";
 
 /**
@@ -88,8 +89,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const IDENTITY = {
+  profileId: PROFILE,
+  type: "fan",
+  displayName: "You",
+} as unknown as Identity;
+
 const show = (first = deck) =>
-  render(<Discovery profileId={PROFILE} first={first} />);
+  render(
+    <Discovery
+      profileId={PROFILE}
+      first={first}
+      accent="#E84B8A"
+      identities={[IDENTITY]}
+    />
+  );
 
 describe("a verdict", () => {
   it("sends pass for a dislike, because the enum has no dislike", async () => {

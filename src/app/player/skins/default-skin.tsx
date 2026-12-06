@@ -1,44 +1,129 @@
 "use client";
 
-import { Controls } from "../transport";
+import { Scrubber } from "../transport";
+import { Transport } from "../transport-icons";
 import type { Engine } from "../use-engine";
 
 import { RemoteImage } from "@/components/remote-image";
+import { readableTextOn } from "@/lib/theme";
 
 /**
- * The cover, a scrim, and the names. No art of its own.
+ * The cover, and the names under it. No art of its own.
  *
- * Artist over title and set larger, which is the app's order: on a
- * discovery feed the artist is the thing you are deciding about.
+ * The app's hierarchy, which is not the obvious one: the artist is the
+ * hero at 32px and the song sits quietly under it, because Indeez is
+ * about who made the thing. The label is the same size as the song and
+ * differs only in colour.
  *
- * The app makes the artist tappable through to their profile. Not here
- * yet: `get_liked_songs` returns `artist_profile_id` and profiles are
- * addressed by handle, so there is nothing to link to without another
- * lookup. Plain text beats a link that 404s.
+ * Two clusters rather than one row of four: previous and next flush
+ * left, play and share flush right, so the primary control is somewhere
+ * your thumb expects and the four do not read as a scattered set.
+ *
+ * The play button takes the profile's accent, with black or white on it
+ * depending which stays legible, exactly as the app does.
  */
-export function DefaultSkin({ engine }: { engine: Engine }) {
-  const { current, cover } = engine;
-  if (!current) return null;
+export function DefaultSkin({
+  engine,
+  accent,
+}: {
+  engine: Engine;
+  accent: string;
+}) {
+  const { current, cover, playing, loading, problem, index, tracks } = engine;
 
   return (
-    <div className="flex w-full flex-col items-center gap-5">
-      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-black/40 shadow-2xl">
+    <div className="flex w-full flex-col">
+      {/* Barely rounded: a heavy radius on a square reads as a mistake. */}
+      <div className="mx-auto aspect-square w-full overflow-hidden rounded bg-black/40 shadow-[0_18px_28px_rgba(0,0,0,0.5)]">
         <RemoteImage
           src={cover}
           alt=""
           className="h-full w-full object-cover"
         />
-
-        {/* Bottom strip, over the cover rather than under it. */}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent px-5 pt-16 pb-4">
-          <p className="truncate text-lg leading-tight font-semibold text-white">
-            {current.artistName}
-          </p>
-          <p className="truncate text-sm text-white/70">{current.title}</p>
-        </div>
       </div>
 
-      <Controls engine={engine} />
+      <div className="mt-8">
+        {problem ? (
+          <p className="text-accent h-6 text-xs">{problem}</p>
+        ) : (
+          <div className="h-6">
+            <Scrubber engine={engine} />
+          </div>
+        )}
+
+        <div className="mt-4 flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <Round
+              label="Previous"
+              onClick={() => engine.skip(-1)}
+              disabled={index === null || index === 0}
+            >
+              <Transport name="previous" className="size-6" />
+            </Round>
+            <Round
+              label="Next"
+              onClick={() => engine.skip(1)}
+              disabled={index === null || index >= tracks.length - 1}
+            >
+              <Transport name="next" className="size-6" />
+            </Round>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={engine.toggle}
+              disabled={loading || index === null}
+              aria-label={playing ? "Pause" : "Play"}
+              aria-pressed={playing}
+              className="grid size-15 place-items-center rounded-full transition-transform active:scale-95 disabled:opacity-40"
+              style={{ backgroundColor: accent, color: readableTextOn(accent) }}
+            >
+              <Transport name={playing ? "pause" : "play"} className="size-7" />
+            </button>
+          </div>
+        </div>
+
+        {/*
+          Fixed line heights and a space for a missing value, so the card
+          above does not change height from track to track.
+        */}
+        <div className="mt-6">
+          <p className="truncate text-[32px] leading-tight font-extrabold tracking-[-0.6px] text-white">
+            {current?.artistName || " "}
+          </p>
+          <p className="mt-1.5 truncate text-lg font-semibold text-white">
+            {current?.title || " "}
+          </p>
+          <p className="text-muted mt-1 truncate text-lg font-medium">
+            {current?.labelName || " "}
+          </p>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function Round({
+  label,
+  onClick,
+  disabled,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className="grid size-11 place-items-center rounded-full bg-black/40 text-white backdrop-blur transition-colors hover:bg-black/60 disabled:opacity-30"
+    >
+      {children}
+    </button>
   );
 }

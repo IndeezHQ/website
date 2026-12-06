@@ -25,10 +25,13 @@ export function RemoteImage({
   src,
   alt,
   className = "",
+  style,
 }: {
   src: string | null;
   alt: string;
   className?: string;
+  /** For the player's skins, which dim the art to worn-print levels. */
+  style?: React.CSSProperties;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -36,6 +39,7 @@ export function RemoteImage({
     return (
       <div
         className={`bg-surface-2 flex items-center justify-center ${className}`}
+        style={style}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -57,6 +61,7 @@ export function RemoteImage({
       loading="lazy"
       onError={() => setFailed(true)}
       className={className}
+      style={style}
     />
   );
 }

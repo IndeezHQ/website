@@ -35,26 +35,40 @@ export function useChrome(profileId: string) {
 }
 
 /**
- * The background, and the way in to changing it.
+ * Everything the skins sit on: the video, the sheets, and the state
+ * behind both.
  *
- * Only the hamburger is on the page. Everything else lives in the
- * dialog, which is how the app does it and what stops the player
- * looking like a settings screen with a record at the bottom of it.
+ * Returned as a bundle rather than rendered here, because the top bar
+ * and the skins both need to open things and the player owns where
+ * they go on the page.
  */
-export function Chrome({ chrome }: { chrome: ReturnType<typeof useChrome> }) {
-  const [open, setOpen] = useState(false);
+export function usePlayerChrome(profileId: string) {
+  const chrome = useChrome(profileId);
+  const [options, setOptions] = useState(false);
+  const [mode, setMode] = useState(false);
 
+  return {
+    ...chrome,
+    options,
+    openOptions: () => setOptions(true),
+    closeOptions: () => setOptions(false),
+    modeSheet: mode,
+    openMode: () => setMode(true),
+    closeMode: () => setMode(false),
+  };
+}
+
+export function Chrome({
+  chrome,
+}: {
+  chrome: ReturnType<typeof usePlayerChrome>;
+}) {
   return (
     <>
       <BackgroundVideo id={chrome.backgroundId} />
-
-      <div className="flex justify-end">
-        <OptionsButton onClick={() => setOpen(true)} />
-      </div>
-
       <ChromePicker
-        open={open}
-        onClose={() => setOpen(false)}
+        open={chrome.options}
+        onClose={chrome.closeOptions}
         skin={chrome.skin}
         onSkin={chrome.setSkin}
         backgroundId={chrome.backgroundId}

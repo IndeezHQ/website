@@ -88,9 +88,6 @@ export function ChromePicker({
               on={s.key === skin}
               onClick={() => onSkin(s.key)}
               title={s.note}
-              /* Winamp is a desktop idea. A 1992 window does not want a
-               phone, so it is not offered on one. */
-              className={s.wideOnly ? "hidden sm:inline-flex" : undefined}
             >
               {s.label}
             </Pill>

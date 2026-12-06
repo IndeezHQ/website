@@ -5,6 +5,18 @@ import { afterEach, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
+  /*
+   * localStorage outlives a test. The player remembers its skin there,
+   * so one test opening the options and picking Cassette left every
+   * test after it rendering a cassette, where the Next button is
+   * labelled F.FWD. The failure lands somewhere unrelated and vanishes
+   * when the file is run on its own.
+   */
+  try {
+    window.localStorage.clear();
+  } catch {
+    // No window in the node environment, and nothing to clear.
+  }
 });
 
 /**

@@ -59,12 +59,26 @@ const spinsOverTheDisc = () => {
 
 describe("the vinyl skin", () => {
   it("never spins the photograph, because the light would go round too", () => {
-    render(<VinylSkin engine={engine(true)} />);
+    render(
+      <VinylSkin
+        engine={engine(true)}
+        accent="#E84B8A"
+        onBackground={() => {}}
+        onShare={() => {}}
+      />
+    );
     expect(spinsOverTheDisc()).toBe(false);
   });
 
   it("spins the label, which is the only cue a real record gives", () => {
-    const { container } = render(<VinylSkin engine={engine(true)} />);
+    const { container } = render(
+      <VinylSkin
+        engine={engine(true)}
+        accent="#E84B8A"
+        onBackground={() => {}}
+        onShare={() => {}}
+      />
+    );
     const label = container.querySelector(".spin-disc");
 
     expect(label).not.toBeNull();
@@ -78,7 +92,14 @@ describe("the vinyl skin", () => {
   it("stops the label where it is when paused", () => {
     // Paused, not removed. A label that snapped back to twelve
     // o'clock on every pause would be a toy.
-    const { container } = render(<VinylSkin engine={engine(false)} />);
+    const { container } = render(
+      <VinylSkin
+        engine={engine(false)}
+        accent="#E84B8A"
+        onBackground={() => {}}
+        onShare={() => {}}
+      />
+    );
     expect(container.querySelector(".spin-disc")?.className).toContain(
       "spin-paused"
     );
@@ -86,7 +107,14 @@ describe("the vinyl skin", () => {
 
   it("draws the sleeve over the record, not under it", () => {
     // A disc resting on a square is not a thing anybody has seen.
-    const { container } = render(<VinylSkin engine={engine(true)} />);
+    const { container } = render(
+      <VinylSkin
+        engine={engine(true)}
+        accent="#E84B8A"
+        onBackground={() => {}}
+        onShare={() => {}}
+      />
+    );
     const stage = disc().closest("div")?.parentElement as HTMLElement;
     const children = [...stage.children];
 

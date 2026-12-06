@@ -2,12 +2,15 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import { Chrome, useChrome } from "./chrome";
+import { Chrome, usePlayerChrome } from "./chrome";
 import { DiscoveryControls } from "./discovery-controls";
 import { reactToSong, refillDeck, undoLike } from "./discovery-actions";
+import { ModeSheet } from "./mode-sheet";
 import { Skin } from "./skins";
+import { TopBar } from "./top-bar";
 import { usePlayerEngine } from "./use-engine";
 
+import type { Identity } from "@/lib/identity";
 import type { Track } from "@/lib/track";
 
 /**
@@ -30,9 +33,13 @@ import type { Track } from "@/lib/track";
 export function Discovery({
   profileId,
   first,
+  accent,
+  identities,
 }: {
   profileId: string;
   first: Track[];
+  accent: string;
+  identities: Identity[];
 }) {
   const [deck, setDeck] = useState(first);
   const [caughtUp, setCaughtUp] = useState(first.length === 0);
@@ -40,6 +47,7 @@ export function Discovery({
   const [said, setSaid] = useState<{ songId: string; liked: boolean } | null>(
     null
   );
+  const [liked, setLiked] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
 
   /* Everything that has been on screen, so a refill cannot repeat a
@@ -50,7 +58,7 @@ export function Discovery({
   /* A deck opens on its first card. Cued, not playing: a browser
      will not start audio without a gesture and should not. */
   const engine = usePlayerEngine(deck, first.length ? 0 : null);
-  const chrome = useChrome(profileId);
+  const chrome = usePlayerChrome(profileId);
   const { index, current } = engine;
 
   const topUp = useCallback(
@@ -93,6 +101,7 @@ export function Discovery({
       }
 
       setSaid({ songId: current.songId, liked });
+      if (liked) setLiked((n) => n + 1);
       setBusy(false);
 
       if (index < deck.length - 1) engine.skip(1);
@@ -106,28 +115,54 @@ export function Discovery({
     setBusy(true);
     const result = await undoLike(profileId, said.songId);
     setBusy(false);
-    if (result.ok) setSaid(null);
-    else setProblem(result.error);
+    if (result.ok) {
+      setSaid(null);
+      setLiked((n) => Math.max(0, n - 1));
+    } else setProblem(result.error);
   }, [profileId, said]);
+
+  const sheets = (
+    <>
+      <Chrome chrome={chrome} />
+      <ModeSheet
+        open={chrome.modeSheet}
+        onClose={chrome.closeMode}
+        mode="discovery"
+        identities={identities}
+        activeId={profileId}
+      />
+      <TopBar
+        mode="Discovery"
+        likedCount={liked}
+        onMode={chrome.openMode}
+        onOptions={chrome.openOptions}
+        accent={accent}
+      />
+    </>
+  );
 
   if (!deck.length) {
     return (
-      <div className="flex flex-col gap-8">
-        <Chrome chrome={chrome} />
+      <div className="flex flex-col gap-6">
+        {sheets}
         <CaughtUp />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center gap-6">
-      <div className="w-full">
-        <Chrome chrome={chrome} />
-      </div>
+    <div className="flex min-h-[70vh] flex-col gap-6">
+      {sheets}
 
       {current && (
-        <div className="w-full max-w-[380px]">
-          <Skin which={chrome.skin} engine={engine} />
+        <div className="mx-auto w-full max-w-[380px]">
+          <Skin
+            which={chrome.skin}
+            engine={engine}
+            accent={accent}
+            onBackground={chrome.openOptions}
+            onShare={() => {}}
+          />
         </div>
       )}
 
@@ -138,7 +173,7 @@ export function Discovery({
         onPass={() => void judge(false)}
       />
 
-      <p className="text-faint h-4 text-xs" aria-live="polite">
+      <p className="text-faint h-4 text-center text-xs" aria-live="polite">
         {problem ? (
           <span className="text-accent">{problem}</span>
         ) : said?.liked ? (
@@ -163,7 +198,6 @@ export function Discovery({
 
       {caughtUp && index !== null && index >= deck.length - 1 && <CaughtUp />}
 
-      {/* Above every skin, so changing the look does not stop the music. */}
       <audio {...engine.audioProps} />
     </div>
   );

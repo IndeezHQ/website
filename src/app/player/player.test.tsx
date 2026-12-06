@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Player } from "./player";
 
+import type { Identity } from "@/lib/identity";
 import type { Track } from "@/lib/track";
 
 /**
@@ -66,8 +67,21 @@ afterEach(() => {
 
 const audio = () => document.querySelector("audio") as HTMLAudioElement;
 
+const IDENTITY = {
+  profileId: "p-1",
+  type: "fan",
+  displayName: "You",
+} as unknown as Identity;
+
 const show = (queue = tracks) =>
-  render(<Player tracks={queue} profileId="p-1" />);
+  render(
+    <Player
+      tracks={queue}
+      profileId="p-1"
+      accent="#E84B8A"
+      identities={[IDENTITY]}
+    />
+  );
 
 /** Wait until the given file is actually on the element. */
 const cued = (file: string) =>

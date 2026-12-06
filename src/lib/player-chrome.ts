@@ -9,24 +9,17 @@
  * is read while rendering.
  */
 
-export type SkinKey = "default" | "vinyl" | "cassette" | "winamp";
+/**
+ * The three the app has. Winamp was a fourth here and is gone again: it
+ * fell through to Default, which is worse than not offering it, and its
+ * visualiser needs an answer about CORS on the audio host first.
+ */
+export type SkinKey = "default" | "vinyl" | "cassette";
 
-export const SKINS: {
-  key: SkinKey;
-  label: string;
-  note: string;
-  /** Winamp is a desktop idea. A 1992 window does not want a phone. */
-  wideOnly?: boolean;
-}[] = [
+export const SKINS: { key: SkinKey; label: string; note: string }[] = [
   { key: "default", label: "Default", note: "The cover, and nothing else." },
   { key: "vinyl", label: "Vinyl", note: "A record, turning." },
   { key: "cassette", label: "Cassette", note: "Reels, and a tape that winds." },
-  {
-    key: "winamp",
-    label: "Winamp",
-    note: "It really whips the llama's ass.",
-    wideOnly: true,
-  },
 ];
 
 export const isSkin = (v: unknown): v is SkinKey =>
@@ -67,103 +60,109 @@ export const background = (id: string | null): Background | null =>
   BACKGROUNDS.find((b) => b.id === id) ?? null;
 
 /**
- * The vinyl disc.
+ * The record and its sleeve, in the app's proportions.
  *
- * The art is a photograph of a record, so the sleeve's cover goes in the
- * label, measured off the image rather than guessed: the printed label is
- * the only part of it that is not grey.
+ * Everything is a fraction of the stage, which is the box the pair sit
+ * in. The sleeve is in front and the record behind it, emerging to the
+ * right: `sleeve` 74% and `record` 60% of a stage 1.12 times as wide as
+ * it is tall, so they overlap by about a fifth.
+ *
+ * `label` is the disc's printed centre, 32% of the record, and the only
+ * thing that turns. Nine seconds a revolution, as the app has it.
  */
 export const VINYL = {
   src: "/player/vinyl.png",
-  /**
-   * Centre and diameter of the printed label, as fractions of the disc.
-   *
-   * A hair wider than the 0.3139 the measurement gave, which found the
-   * printed ink. The label's own dark rim is outside that and showed as
-   * a purple halo round the cover; this covers it.
-   */
-  label: { centerX: 0.4992, centerY: 0.5017, diameter: 0.33 },
-};
+  stageAspect: 1.12,
+  sleeveWidth: 0.74,
+  recordWidth: 0.6,
+  recordRight: -0.02,
+  /** Of the record, not of the stage. */
+  labelWidth: 0.32,
+  /** The photograph's own label, measured off it: where the hole goes. */
+  labelCentre: { x: 0.4992, y: 0.5017 },
+  /** A hair over the measured 0.3139, to cover the label's dark rim. */
+  labelDiameter: 0.33,
+  textureOpacity: 0.86,
+  sleeveArtOpacity: 0.8,
+  labelArtOpacity: 0.72,
+} as const;
 
 /**
  * The cassette shells, one per track.
  *
  * Every shell is a photograph with the label window and both reel holes
- * punched out of it, so the artwork and the reels are drawn underneath
- * and show through. The numbers are the holes, measured off the alpha
- * channel of each file rather than eyeballed, as fractions of the image.
+ * punched out of the alpha channel, so the artwork and the reels are
+ * drawn underneath and show through.
  *
- * `reel` is the hole the spindle shows through. The tape pack is drawn to
- * fill it, so a reel that is too large would spill past the hub and over
- * the shell.
+ * The numbers are the app's own, from `cassettes.ts`, rather than
+ * measured again here: a reel a percent out looks like the art is wrong
+ * rather than the constant, and two codebases quietly disagreeing about
+ * where a hole is would be worse than either being slightly off.
  */
 export type Shell = {
   key: string;
   src: string;
-  /** Intrinsic size, so the box keeps the photograph's own proportions. */
-  width: number;
-  height: number;
-  /**
-   * The label window, as fractions of the image.
-   *
-   * The artwork is clipped to this rather than laid behind the whole
-   * picture. A cassette is not a rectangle: the corners and the margins
-   * around the shell are transparent too, and art behind all of it
-   * spills out past the plastic into a square.
-   *
-   * Where a shell has two label bands with the hub between them, this
-   * is the box around both. The hub is opaque, so it covers the gap.
-   */
-  label: { left: number; right: number; top: number; bottom: number };
-  /**
-   * The spindle holes. `radius` and the two x values are fractions of
-   * the image's width, `y` a fraction of its height, so a circle sized
-   * in width units lands round.
-   */
-  reel: { radius: number; y: number; leftX: number; rightX: number };
+  /** Height over width, as the app stores it. */
+  aspect: number;
+  /** The artwork window, in fractions of the shell. */
+  label: { x: number; y: number; w: number; h: number };
+  /** Reel-window radius, a fraction of the width. */
+  reelRadius: number;
+  /** Scales the reel so it fills the window edge rather than stopping short. */
+  reelCover: number;
+  reelL: { cx: number; cy: number };
+  reelR: { cx: number; cy: number };
 };
 
 export const SHELLS: Shell[] = [
   {
-    key: "c60",
-    src: "/player/cassettes/c60.webp",
-    width: 1539,
-    height: 1022,
-    label: { left: 0.08, right: 0.916, top: 0.141, bottom: 0.561 },
-    reel: { radius: 0.0505, y: 0.4635, leftX: 0.2965, rightX: 0.696 },
-  },
-  {
     key: "c90",
     src: "/player/cassettes/c90.webp",
-    width: 1439,
-    height: 1093,
-    label: { left: 0.085, right: 0.913, top: 0.178, bottom: 0.67 },
-    reel: { radius: 0.047, y: 0.461, leftX: 0.312, rightX: 0.685 },
+    aspect: 1093 / 1439,
+    label: { x: 0.084, y: 0.178, w: 0.828, h: 0.495 },
+    reelRadius: 0.0471,
+    reelCover: 1.1,
+    reelL: { cx: 0.3117, cy: 0.462 },
+    reelR: { cx: 0.6835, cy: 0.462 },
   },
   {
     key: "basf",
     src: "/player/cassettes/BASF.webp",
-    width: 1531,
-    height: 1027,
-    label: { left: 0.096, right: 0.901, top: 0.152, bottom: 0.575 },
-    reel: { radius: 0.055, y: 0.4615, leftX: 0.298, rightX: 0.6955 },
+    aspect: 1027 / 1531,
+    label: { x: 0.0958, y: 0.1501, w: 0.8052, h: 0.55 },
+    reelRadius: 0.0536,
+    reelCover: 1.1,
+    reelL: { cx: 0.297, cy: 0.46 },
+    reelR: { cx: 0.696, cy: 0.46 },
+  },
+  {
+    key: "c60",
+    src: "/player/cassettes/c60.webp",
+    aspect: 1022 / 1539,
+    label: { x: 0.075, y: 0.137, w: 0.845, h: 0.575 },
+    reelRadius: 0.051,
+    reelCover: 1.05,
+    reelL: { cx: 0.295, cy: 0.465 },
+    reelR: { cx: 0.696, cy: 0.465 },
   },
   {
     key: "stereo",
     src: "/player/cassettes/stereo.webp",
-    width: 1354,
-    height: 1162,
-    label: { left: 0.071, right: 0.926, top: 0.219, bottom: 0.638 },
-    reel: { radius: 0.041, y: 0.439, leftX: 0.3, rightX: 0.697 },
+    aspect: 1162 / 1354,
+    label: { x: 0.07, y: 0.215, w: 0.86, h: 0.43 },
+    reelRadius: 0.05,
+    reelCover: 1.05,
+    reelL: { cx: 0.298, cy: 0.443 },
+    reelR: { cx: 0.698, cy: 0.443 },
   },
 ];
 
 /**
  * Which shell a song gets.
  *
- * By the song's id, so a track keeps the same cassette every time it is
- * played rather than shuffling under you between sessions. Any stable
- * hash would do; this one is small and has no dependencies.
+ * Byte for byte the app's `cassetteForTrack`, so a track shows the same
+ * cassette on a phone and on a desktop. `>>> 0` matters: without it a
+ * high-bit character produces a negative and the two disagree.
  */
 export function shellFor(songId: string): Shell {
   let hash = 0;
@@ -174,31 +173,85 @@ export function shellFor(songId: string): Shell {
 }
 
 /**
+ * One reel, in fractions of its own diameter.
+ *
+ * The pack grows linearly rather than by the square root of the fill.
+ * That is not the physics, and it is what the app does, and matching
+ * the app is the point: two players disagreeing about how full a reel
+ * looks halfway through a song is worse than both being slightly wrong.
+ */
+export const REEL = {
+  hub: 0.34,
+  /** The pack at its fullest, stopping just inside the window. */
+  pack: 0.92,
+  /** One revolution, in milliseconds, matching the app. */
+  spinMs: 2600,
+} as const;
+
+/** One vinyl revolution, in milliseconds, matching the app. */
+export const VINYL_SPIN_MS = 9000;
+
+/**
  * The silver transport, and where its five keys actually are.
  *
- * One photograph of a five key deck, so the controls are hotspots over
- * it. Measured by averaging four rows of the image and finding the gaps
- * between the keys, because a key drawn where the picture has a seam
- * looks broken in a way that is hard to place.
- *
- * The red one is second from the left, which on a real deck is record.
- * There is nothing to record here, so it takes play and pause: it is the
- * key the eye goes to and that is the key you want.
+ * The app's measured fractions, and its key order: rewind, play and
+ * stop on the red one, fast forward, background, share. `top` and
+ * `bottom` keep the icons on the key face and off the lower shine.
  */
 export const DECK = {
   src: "/player/cassettes/deck-buttons.webp",
   width: 2169,
   height: 725,
-  top: 0.0662,
-  bottom: 0.92,
+  top: 0.08,
+  bottom: 0.78,
   keys: [
-    { action: "previous", left: 0.0424, right: 0.2135 },
-    { action: "toggle", left: 0.2296, right: 0.3983 },
-    { action: "stop", left: 0.4149, right: 0.5841 },
-    { action: "mute", left: 0.6017, right: 0.769 },
-    { action: "next", left: 0.7852, right: 0.9576 },
+    { action: "previous", label: "REW", left: 0.0424, right: 0.207 },
+    { action: "toggle", label: "PLAY", left: 0.231, right: 0.3965 },
+    { action: "next", label: "F.FWD", left: 0.4177, right: 0.5823 },
+    { action: "background", label: "BG", left: 0.604, right: 0.7626 },
+    { action: "share", label: "SHARE", left: 0.7879, right: 0.9295 },
   ] as const,
 };
+
+/**
+ * The hardware palette, from the app's `playerTheme`.
+ *
+ * Only what the two retro skins draw with. Kept as plain hex rather
+ * than CSS variables because none of it is themeable: it is the colour
+ * of a 1981 tape deck.
+ */
+export const HARDWARE = {
+  panel: "#100e0c",
+  panelInset: "#070605",
+  plastic: "#1a1715",
+  plasticRaised: "#211d19",
+  plasticPressed: "#0c0a09",
+  bevelLight: "rgba(255, 244, 220, 0.08)",
+  bevelMedium: "rgba(214, 192, 154, 0.12)",
+  bevelDark: "rgba(0, 0, 0, 0.96)",
+  oil: "rgba(0, 0, 0, 0.72)",
+  nicotine: "rgba(181, 155, 121, 0.2)",
+  wornEdge: "rgba(232, 220, 200, 0.16)",
+  textPrimary: "#e8dcc8",
+  textSecondary: "#d6c0a0",
+  fadedPrint: "rgba(232, 220, 200, 0.68)",
+  deadPrint: "rgba(214, 192, 160, 0.42)",
+  pink: "#ff008a",
+  green: "#7cff7a",
+  /** The cassette deck's own plate, which is cooler than the vinyl one. */
+  deckPlate: "#1d1d20",
+  deckCounter: "#242427",
+  deckDigit: "#0e0d0b",
+  deckDigitText: "#efe3b4",
+  deckRail: "#3a3a3e",
+  deckKeyLabel: "#f4eedd",
+  tape: "#1b140e",
+  tapeEdge: "#2a2018",
+  reelWell: "#0a0908",
+  reelHub: "#e9e6df",
+  reelTooth: "#4a4640",
+  reelPin: "#17140f",
+} as const;
 
 export type DeckAction = (typeof DECK.keys)[number]["action"];
 

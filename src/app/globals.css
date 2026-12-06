@@ -136,8 +136,10 @@ body {
 }
 
 /*
- * The player's moving parts: a record at 33 and a third, and cassette
- * reels, which turn faster because they are smaller.
+ * The player's moving parts. Both durations are the app's, not chosen
+ * here: a record that turns at a visibly different speed on a desktop
+ * than it does on a phone is the sort of thing you notice without
+ * being able to say why.
  *
  * Driven by `animation-play-state` rather than by adding and removing the
  * class, so a disc stops where it is and starts again from there instead
@@ -150,11 +152,11 @@ body {
 }
 
 .spin-disc {
-  animation: indeez-spin 1.8s linear infinite;
+  animation: indeez-spin 9s linear infinite;
 }
 
 .spin-reel {
-  animation: indeez-spin 1.1s linear infinite;
+  animation: indeez-spin 2.6s linear infinite;
 }
 
 .spin-paused {

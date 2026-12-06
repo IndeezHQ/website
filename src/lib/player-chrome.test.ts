@@ -13,6 +13,7 @@ import {
   backgroundUrl,
   inPages,
   isSkin,
+  REEL,
   shellFor,
 } from "./player-chrome";
 
@@ -36,37 +37,37 @@ describe("the cassette shells", () => {
 
   it("keeps the label window inside the picture", () => {
     for (const { key, label } of SHELLS) {
-      expect(label.left, key).toBeGreaterThan(0);
-      expect(label.right, key).toBeLessThan(1);
-      expect(label.top, key).toBeGreaterThan(0);
-      expect(label.bottom, key).toBeLessThan(1);
-      expect(label.right - label.left, key).toBeGreaterThan(0.5);
+      expect(label.x, key).toBeGreaterThan(0);
+      expect(label.x + label.w, key).toBeLessThan(1);
+      expect(label.y, key).toBeGreaterThan(0);
+      expect(label.y + label.h, key).toBeLessThan(1);
+      expect(label.w, key).toBeGreaterThan(0.5);
     }
   });
 
   it("keeps both reels inside the label window", () => {
     // A reel outside it would be drawn over the plastic, or clipped in
     // half by the artwork's box.
-    for (const { key, label, reel, width, height } of SHELLS) {
-      const half = reel.radius;
-      // The vertical radius is the same circle measured against a
-      // shorter side, so it covers more of it.
-      const halfY = (reel.radius * width) / height;
+    for (const shell of SHELLS) {
+      const { key, label, reelRadius, reelCover, aspect } = shell;
+      const half = (reelRadius * reelCover) / 1;
+      // The same circle measured against the shorter side covers more.
+      const halfY = half / aspect;
 
-      for (const x of [reel.leftX, reel.rightX]) {
-        expect(x - half, key).toBeGreaterThan(label.left);
-        expect(x + half, key).toBeLessThan(label.right);
+      for (const reel of [shell.reelL, shell.reelR]) {
+        expect(reel.cx - half, key).toBeGreaterThan(label.x);
+        expect(reel.cx + half, key).toBeLessThan(label.x + label.w);
+        expect(reel.cy - halfY, key).toBeGreaterThan(label.y);
+        expect(reel.cy + halfY, key).toBeLessThan(label.y + label.h);
       }
-      expect(reel.y - halfY, key).toBeGreaterThan(label.top);
-      expect(reel.y + halfY, key).toBeLessThan(label.bottom);
     }
   });
 
   it("puts the left reel left of the right one", () => {
-    for (const { key, reel } of SHELLS) {
-      expect(reel.leftX, key).toBeLessThan(reel.rightX);
+    for (const { key, reelL, reelR, reelRadius } of SHELLS) {
+      expect(reelL.cx, key).toBeLessThan(reelR.cx);
       // And far enough apart not to overlap.
-      expect(reel.rightX - reel.leftX, key).toBeGreaterThan(reel.radius * 2);
+      expect(reelR.cx - reelL.cx, key).toBeGreaterThan(reelRadius * 2);
     }
   });
 
@@ -87,6 +88,22 @@ describe("the cassette shells", () => {
 });
 
 describe("the deck", () => {
+  it("agrees with the app about where the keys are", () => {
+    // Taken from the app's KEY_GEO rather than measured again here: two
+    // codebases quietly disagreeing about where a key is would be worse
+    // than either being slightly off.
+    expect(DECK.keys.map((k) => k.left)).toEqual([
+      0.0424, 0.231, 0.4177, 0.604, 0.7879,
+    ]);
+    expect(DECK.keys.map((k) => k.label)).toEqual([
+      "REW",
+      "PLAY",
+      "F.FWD",
+      "BG",
+      "SHARE",
+    ]);
+  });
+
   it("has five keys, in order and not overlapping", () => {
     expect(DECK.keys).toHaveLength(5);
     let previous = 0;
@@ -103,9 +120,13 @@ describe("the deck", () => {
     // three keys: people press what looks pressable.
     const actions = DECK.keys.map((k) => k.action);
     expect(new Set(actions).size).toBe(actions.length);
-    expect(actions).toContain("toggle");
-    expect(actions).toContain("previous");
-    expect(actions).toContain("next");
+    expect(actions).toEqual([
+      "previous",
+      "toggle",
+      "next",
+      "background",
+      "share",
+    ]);
   });
 });
 
@@ -140,6 +161,13 @@ describe("skins", () => {
   it("starts on the one that needs no art", () => {
     expect(SKINS[0].key).toBe("default");
   });
+
+  it("offers exactly the three the app has", () => {
+    // Winamp lived here for a while and fell through to Default, which
+    // is worse than not offering it.
+    expect(SKINS.map((s) => s.key)).toEqual(["default", "vinyl", "cassette"]);
+    expect(isSkin("winamp")).toBe(false);
+  });
 });
 
 describe("paging a long library", () => {
@@ -155,5 +183,51 @@ describe("paging a long library", () => {
   it("is one page for a short one, and none for none", () => {
     expect(inPages([1, 2, 3], 500)).toEqual([[1, 2, 3]]);
     expect(inPages([], 500)).toEqual([]);
+  });
+});
+
+describe("parity with the app", () => {
+  it("picks the same cassette the app would", async () => {
+    /*
+     * `shellFor` is the app's `cassetteForTrack`, character for
+     * character, so a track shows the same cassette on a phone and on
+     * a desktop. The `>>> 0` is the part that matters: without it a
+     * high-bit character gives a negative and the two disagree.
+     */
+    const theAppsHash = (id: string) => {
+      let h = 0;
+      for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+      return h;
+    };
+
+    const order = ["c90", "basf", "c60", "stereo"];
+    expect(SHELLS.map((s) => s.key)).toEqual(order);
+
+    for (const id of [
+      "abc",
+      "11111111-1111-4111-8111-111111111111",
+      "ümlaut",
+    ]) {
+      expect(shellFor(id).key, id).toBe(order[theAppsHash(id) % order.length]);
+    }
+  });
+
+  it("turns the record and the reels at the app's speeds", async () => {
+    // A record that turns visibly faster on a desktop than on a phone
+    // is the sort of thing you notice without being able to say why.
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/app/globals.css", "utf8");
+
+    expect(css).toMatch(/\.spin-disc\s*{\s*animation: indeez-spin 9s/);
+    expect(css).toMatch(/\.spin-reel\s*{\s*animation: indeez-spin 2\.6s/);
+  });
+
+  it("winds the tape the way the app does, not the way physics does", () => {
+    // Linear, with the pack stopping just inside the window. The real
+    // relation is a square root, and matching the app matters more:
+    // two players disagreeing about how full a reel looks halfway
+    // through a song is worse than both being slightly wrong.
+    expect(REEL.hub).toBe(0.34);
+    expect(REEL.pack).toBe(0.92);
   });
 });
