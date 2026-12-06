@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
+
 import { BackgroundVideo } from "./background-video";
-import { ChromePicker } from "./chrome-picker";
+import { ChromePicker, OptionsButton } from "./chrome-picker";
 import { useRemembered } from "./remembered";
 
 import { background, isSkin, type SkinKey } from "@/lib/player-chrome";
@@ -32,11 +34,27 @@ export function useChrome(profileId: string) {
   return { skin, setSkin, backgroundId, setBackground };
 }
 
+/**
+ * The background, and the way in to changing it.
+ *
+ * Only the hamburger is on the page. Everything else lives in the
+ * dialog, which is how the app does it and what stops the player
+ * looking like a settings screen with a record at the bottom of it.
+ */
 export function Chrome({ chrome }: { chrome: ReturnType<typeof useChrome> }) {
+  const [open, setOpen] = useState(false);
+
   return (
     <>
       <BackgroundVideo id={chrome.backgroundId} />
+
+      <div className="flex justify-end">
+        <OptionsButton onClick={() => setOpen(true)} />
+      </div>
+
       <ChromePicker
+        open={open}
+        onClose={() => setOpen(false)}
         skin={chrome.skin}
         onSkin={chrome.setSkin}
         backgroundId={chrome.backgroundId}

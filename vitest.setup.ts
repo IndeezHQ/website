@@ -44,3 +44,27 @@ if (typeof window !== "undefined") {
 
   vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
 }
+
+/**
+ * jsdom has `<dialog>` but not `showModal`, `close` or the `open`
+ * property behind them, so any component that opens a real dialog
+ * throws on mount instead of failing on the thing under test. The
+ * player's options and the dashboard's profile switcher both use one,
+ * because Escape, focus trapping and the backdrop are not worth
+ * hand-rolling.
+ *
+ * Enough of the real thing to drive: opening and closing set `open`,
+ * and closing fires the `close` event the component listens for.
+ */
+if (typeof window !== "undefined" && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.show = function show() {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+}

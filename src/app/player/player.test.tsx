@@ -75,6 +75,10 @@ const cued = (file: string) =>
 
 const next = () => fireEvent.click(screen.getByLabelText("Next"));
 
+/** Skin and background live behind the hamburger, as in the app. */
+const openOptions = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Player options" }));
+
 describe("the play count", () => {
   it("is not written when a track is cued, only when it starts", async () => {
     show();
@@ -303,6 +307,16 @@ describe("cover art", () => {
 });
 
 describe("changing the look", () => {
+  it("keeps the options out of the way until asked for", () => {
+    // Fourteen pills above the record is a settings screen with a
+    // player at the bottom of it.
+    show();
+
+    expect(screen.queryByRole("button", { name: "Vinyl" })).toBeNull();
+    openOptions();
+    expect(screen.getByRole("button", { name: "Vinyl" })).toBeVisible();
+  });
+
   it("keeps the very same audio element, still playing", async () => {
     /*
      * The thing that would be easy to break and horrible to live with:
@@ -315,6 +329,7 @@ describe("changing the look", () => {
     const before = audio();
     before.currentTime = 44;
 
+    openOptions();
     fireEvent.click(screen.getByRole("button", { name: "Vinyl" }));
     expect(audio()).toBe(before);
     expect(audio().src).toContain("a.mp3");
@@ -330,6 +345,7 @@ describe("changing the look", () => {
     await cued("a.mp3");
     const calls = resolveStreams.mock.calls.length;
 
+    openOptions();
     fireEvent.click(screen.getByRole("button", { name: "Cassette" }));
     expect(resolveStreams).toHaveBeenCalledTimes(calls);
   });
@@ -340,6 +356,7 @@ describe("changing the look", () => {
     await cued("a.mp3");
     expect(document.querySelector("video")).toBeNull();
 
+    openOptions();
     fireEvent.click(screen.getByRole("button", { name: "Television" }));
     expect(document.querySelector("video")?.getAttribute("src")).toContain(
       "televisionBG.mp4"

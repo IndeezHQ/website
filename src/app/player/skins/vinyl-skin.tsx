@@ -18,9 +18,18 @@ import { VINYL } from "@/lib/player-chrome";
  * out of the sleeve. Drawn the other way round it reads as a disc
  * resting on a square, which is not a thing anybody has seen.
  *
- * It keeps turning between tracks and stops where it is when paused,
- * because the animation is paused rather than removed. A disc that
- * snapped back to twelve o'clock on every pause would be a toy.
+ * **Only the label turns.** The photograph holds still, which is both
+ * correct and the thing that makes it look real: a record's grooves
+ * are concentric, so a real one shows no rotation in them either, and
+ * the only cue your eye has is the label going round. The highlight
+ * down the disc is light on the vinyl, and light does not travel with
+ * the record. Spinning the whole photograph dragged the reflection
+ * round with it, which is what made it read as a graphic rather than
+ * an object.
+ *
+ * The label keeps turning between tracks and stops where it is when
+ * paused, because the animation is paused rather than removed. One
+ * that snapped back to twelve o'clock on every pause would be a toy.
  */
 export function VinylSkin({ engine }: { engine: Engine }) {
   const { current, cover, playing } = engine;
@@ -37,12 +46,14 @@ export function VinylSkin({ engine }: { engine: Engine }) {
           other way round reads as a record resting on a square, which
           is not a thing anybody has seen.
         */}
-        <div
-          className={`absolute inset-y-0 right-0 aspect-square ${
-            playing ? "spin-disc" : "spin-disc spin-paused"
-          }`}
-        >
-          {/* Under the record, showing through the label. */}
+        <div className="absolute inset-y-0 right-0 aspect-square">
+          {/*
+            The label, and only the label. Two elements, because the
+            centring is a transform and so is the spin: one keyframe
+            animating from `translate(-50%, -50%)` to `rotate(360deg)`
+            interpolates between them and walks the label off the
+            spindle while it turns.
+          */}
           <div
             className="absolute overflow-hidden rounded-full"
             style={{
@@ -53,11 +64,17 @@ export function VinylSkin({ engine }: { engine: Engine }) {
               transform: "translate(-50%, -50%)",
             }}
           >
-            <RemoteImage
-              src={cover}
-              alt=""
-              className="h-full w-full object-cover"
-            />
+            <div
+              className={`h-full w-full ${
+                playing ? "spin-disc" : "spin-disc spin-paused"
+              }`}
+            >
+              <RemoteImage
+                src={cover}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            </div>
           </div>
 
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -65,7 +82,10 @@ export function VinylSkin({ engine }: { engine: Engine }) {
             src={VINYL.src}
             alt=""
             aria-hidden
-            /* The label is punched out so the cover shows through from
+            /* Still. See the note at the top: the reflection is light
+               on the record, not a mark on it.
+
+               The label is punched out so the cover shows through from
                underneath. closest-side, so 100% is half the width and
                the label's measured radius lands where it should: the
                default, farthest-corner, would make the hole 41% too

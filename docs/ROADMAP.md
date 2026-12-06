@@ -231,6 +231,9 @@ The reaction is `pass`, not `dislike`. `song_reaction` refuses both
 `dislike` and `skip`, verified against production, so the value is typed
 rather than passed through as a string.
 
+Skin and background live behind a hamburger, as in the app, rather than
+down the page: they are chosen once and then want to be out of the way.
+
 **Skins** are Default, Vinyl and Cassette, drawn over one engine: the
 `<audio>` element lives above all of them, so changing the look mid-song
 does not interrupt it, and an integrity test keeps it that way. The
