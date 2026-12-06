@@ -57,8 +57,8 @@ export default async function DashboardPage() {
           <HubTile
             icon="plays"
             label="Player"
-            description="Listen on the web, with everything you have saved in the app."
-            soon
+            description="Listen on the web to everything you have saved in the app."
+            href="/player"
           />
 
           {session?.isStaff && (

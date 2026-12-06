@@ -178,7 +178,7 @@ The bulk of the work, and the point at which "web app" is a fair description.
 
 - Global and per-identity feeds; post create, edit, delete; comments; likes.
 - The identity switcher ("acting as"), app-wide.
-- Music player: playback, queue, saved tracks, playlists.
+- Music player: playlists. Playback, queue and saved tracks have shipped early at /player.
 - Swipe discovery.
 - Search across profiles, songs and events.
 - Calendar and event attendance.
@@ -188,6 +188,22 @@ The bulk of the work, and the point at which "web app" is a fair description.
 like, follow, search, attendance and saved-track RPCs are all live.
 
 **Notable work:** see [Where parity is not a copy](#where-parity-is-not-a-copy).
+
+**Already shipped:** the player at `/player`, playing the saved songs of
+whichever profile you are acting as. Two things to know about it.
+
+A play is logged by the website itself, with one insert into `play_events`
+when audio actually starts. It has to be: the `songs-stream` edge function
+writes that row on every call, and the player resolves a URL on every track
+change, on every prefetch, and again each time a five minute signature runs
+out mid-queue. Resolving goes through `songs-stream-batch`, which records
+nothing. `tests/integrity/player.test.ts` greps the whole of `src` to keep
+it that way, because an inflated play count looks like good news.
+
+There is no now-playing record anywhere on the server, and the app's queue
+is client state, so the web cannot resume where the phone left off. That is
+a property of the system rather than a thing left to do, and the page says
+so rather than letting people guess.
 
 ---
 
@@ -231,16 +247,16 @@ Worth settling early — each one is cheap now and expensive to reverse later.
 
 Places where the mobile implementation cannot be carried across directly.
 
-| Mobile                              | Web                                  | Notes                                                                                                                          |
-| ----------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `expo-secure-store` session         | httpOnly cookies via `@supabase/ssr` | Phase 1.                                                                                                                       |
-| `react-native-video` / `expo-audio` | `<audio>`                            | Easier than expected: delivery is a single 256 kbps MP3, not HLS.                                                              |
-| Presigned stream URL, 5 min TTL     | same, but seeking breaks             | A range request after the URL expires will 403. Needs re-fetch on failure, or a longer TTL. Affects any track over ~5 minutes. |
-| `expo-notifications` push           | Web Push                             | Different permission model; may not be worth it initially.                                                                     |
-| `react-native-maps`                 | a web map library                    | Venue and event geo. Places autocomplete already uses a Google key.                                                            |
-| Bundled TTF profile fonts           | fonts served over HTTP               | Assets exist in a Supabase bucket; delivery path is new.                                                                       |
-| Lockscreen / background player      | Media Session API                    | Partial equivalent at best.                                                                                                    |
-| Haptics, gesture-driven swipe       | pointer and keyboard                 | Swipe discovery needs a genuine redesign for mouse and keyboard, not a port.                                                   |
+| Mobile                              | Web                                  | Notes                                                                                                                                                |
+| ----------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `expo-secure-store` session         | httpOnly cookies via `@supabase/ssr` | Phase 1.                                                                                                                                             |
+| `react-native-video` / `expo-audio` | `<audio>`                            | Easier than expected: delivery is a single 256 kbps MP3, not HLS.                                                                                    |
+| Presigned stream URL, 5 min TTL     | same, with recovery on error         | A range request after the URL expires 403s and the element errors. The player refetches and puts the position back; re-resolving logs no play. Done. |
+| `expo-notifications` push           | Web Push                             | Different permission model; may not be worth it initially.                                                                                           |
+| `react-native-maps`                 | a web map library                    | Venue and event geo. Places autocomplete already uses a Google key.                                                                                  |
+| Bundled TTF profile fonts           | fonts served over HTTP               | Assets exist in a Supabase bucket; delivery path is new.                                                                                             |
+| Lockscreen / background player      | Media Session API                    | Partial equivalent at best. Wired up: metadata, play, pause, next, previous.                                                                         |
+| Haptics, gesture-driven swipe       | pointer and keyboard                 | Swipe discovery needs a genuine redesign for mouse and keyboard, not a port.                                                                         |
 
 ---
 

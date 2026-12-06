@@ -9,13 +9,20 @@ import { NextResponse, type NextRequest } from "next/server";
  * something at this layer a staff member is signed out roughly every hour
  * mid-task.
  *
- * The matcher is deliberately narrow: only the two areas that have a
- * session at all. The marketing site is static and public, and running this
+ * The matcher is deliberately narrow: only the areas that have a session
+ * at all. The marketing site is static and public, and running this
  * on it would make every page dynamic and add a Supabase round trip to
  * pages that have no session to speak of.
  */
 export const config = {
-  matcher: ["/staff/:path*", "/dashboard/:path*", "/zine/:path*", "/zine"],
+  matcher: [
+    "/staff/:path*",
+    "/dashboard/:path*",
+    "/player/:path*",
+    "/player",
+    "/zine/:path*",
+    "/zine",
+  ],
 };
 
 export async function proxy(request: NextRequest) {
