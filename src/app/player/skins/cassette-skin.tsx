@@ -2,6 +2,8 @@
 
 import type { Engine } from "../use-engine";
 
+import { Transport } from "../transport-icons";
+
 import { RemoteImage } from "@/components/remote-image";
 import { DECK, shellFor, type DeckAction } from "@/lib/player-chrome";
 
@@ -111,9 +113,20 @@ function Reel({
   const pack = Math.sqrt(hub * hub + (1 - hub * hub) * on);
 
   return (
+    /*
+     * Two elements, and it has to be two.
+     *
+     * The hole is found by putting the element at the centre point and
+     * pulling it back half its own size, which is a transform. The spin
+     * is also a transform. One wins: the keyframe animates from
+     * `translate(-50%, -50%)` to `rotate(360deg)`, interpolating
+     * between the two, and the reel crawls diagonally down the
+     * cassette while it turns. So the outer element places it and the
+     * inner one, which has no transform of its own, turns.
+     */
     <div
       aria-hidden
-      className={`absolute ${playing ? "spin-reel" : "spin-reel spin-paused"}`}
+      className="absolute"
       style={{
         left: `${x * 100}%`,
         top: `${y * 100}%`,
@@ -122,36 +135,40 @@ function Reel({
         transform: "translate(-50%, -50%)",
       }}
     >
-      <svg viewBox="-1 -1 2 2" className="h-full w-full">
-        {/* The inside of the shell. Without it the label artwork shows
-            up the spindle hole, which no cassette has ever done. */}
-        <circle r={1} fill="#060605" />
-        {/* The tape itself: brown, and lighter at the edge of the pack
-            so the difference between a full reel and an empty one is
-            visible rather than black on black. */}
-        <circle r={pack} fill="#54412E" />
-        <circle
-          r={pack}
-          fill="none"
-          stroke="#8A6B4A"
-          strokeOpacity="0.95"
-          strokeWidth="0.06"
-        />
-        {/* The clear plastic hub, with teeth so the turn is visible. */}
-        <circle r={hub} fill="#D9D5CC" />
-        {[0, 60, 120, 180, 240, 300].map((deg) => (
-          <rect
-            key={deg}
-            x={-0.035}
-            y={-hub}
-            width={0.07}
-            height={hub * 0.55}
-            fill="#8E8A82"
-            transform={`rotate(${deg})`}
+      <div
+        className={`h-full w-full ${playing ? "spin-reel" : "spin-reel spin-paused"}`}
+      >
+        <svg viewBox="-1 -1 2 2" className="h-full w-full">
+          {/* The inside of the shell. Without it the label artwork shows
+              up the spindle hole, which no cassette has ever done. */}
+          <circle r={1} fill="#060605" />
+          {/* The tape itself: brown, and lighter at the edge of the pack
+              so the difference between a full reel and an empty one is
+              visible rather than black on black. */}
+          <circle r={pack} fill="#54412E" />
+          <circle
+            r={pack}
+            fill="none"
+            stroke="#8A6B4A"
+            strokeOpacity="0.95"
+            strokeWidth="0.06"
           />
-        ))}
-        <circle r={hub * 0.3} fill="#6E6A63" />
-      </svg>
+          {/* The clear plastic hub, with teeth so the turn is visible. */}
+          <circle r={hub} fill="#D9D5CC" />
+          {[0, 60, 120, 180, 240, 300].map((deg) => (
+            <rect
+              key={deg}
+              x={-0.035}
+              y={-hub}
+              width={0.07}
+              height={hub * 0.55}
+              fill="#8E8A82"
+              transform={`rotate(${deg})`}
+            />
+          ))}
+          <circle r={hub * 0.3} fill="#6E6A63" />
+        </svg>
+      </div>
     </div>
   );
 }
@@ -182,6 +199,43 @@ function Deck({ engine }: { engine: Engine }) {
     stop: "Stop",
     mute: muted ? "Unmute" : "Mute",
     next: "Next",
+  };
+
+  /* Marked, not bare. Five identical silver keys tell nobody which one
+     plays, and a photograph cannot say it for them. */
+  const glyph: Record<DeckAction, React.ReactNode> = {
+    previous: <Transport name="previous" className="size-full" />,
+    toggle: (
+      <Transport name={playing ? "pause" : "play"} className="size-full" />
+    ),
+    stop: (
+      <svg viewBox="0 0 24 24" fill="currentColor" className="size-full">
+        <rect x="6" y="6" width="12" height="12" rx="1" />
+      </svg>
+    ),
+    mute: (
+      <svg viewBox="0 0 24 24" fill="currentColor" className="size-full">
+        <path d="M4 9.5h3.2L12 5.4v13.2L7.2 14.5H4z" />
+        {muted ? (
+          <path
+            d="M15.5 9.5l5 5m0-5l-5 5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            fill="none"
+          />
+        ) : (
+          <path
+            d="M15.6 9.4a3.6 3.6 0 0 1 0 5.2M18 7a7 7 0 0 1 0 10"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            fill="none"
+          />
+        )}
+      </svg>
+    ),
+    next: <Transport name="next" className="size-full" />,
   };
 
   const off: Record<DeckAction, boolean> = {
@@ -222,14 +276,20 @@ function Deck({ engine }: { engine: Engine }) {
             }
             /* The key moves down a hair on press, which is what a piano
                key does and the only feedback a photograph can give. */
-            className="absolute rounded-[3px] transition-transform active:translate-y-[2%] disabled:opacity-60"
+            className="absolute grid place-items-end justify-items-center rounded-[3px] pb-[12%] transition-transform active:translate-y-[2%] disabled:opacity-60"
             style={{
               left: `${key.left * 100}%`,
               width: `${(key.right - key.left) * 100}%`,
               top: `${DECK.top * 100}%`,
               height: `${(DECK.bottom - DECK.top) * 100}%`,
             }}
-          />
+          >
+            {/* Low on the key, where the printing is on a real deck,
+                and dark because these are pale silver mouldings. */}
+            <span className="block w-[34%] text-black/55">
+              {glyph[key.action]}
+            </span>
+          </button>
         ))}
       </div>
 

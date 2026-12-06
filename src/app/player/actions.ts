@@ -1,5 +1,6 @@
 "use server";
 
+import { getSongCard } from "@/lib/song";
 import { createClient, isConfigured } from "@/lib/supabase/server";
 import type { Streams } from "@/lib/track";
 
@@ -30,9 +31,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The current track and a prefetch or two. Not a whole library. */
 const MAX_STREAMS = 10;
 
-/** The artwork function's own ceiling. Over it is a 400. */
-const MAX_ARTWORK = 500;
-
 /**
  * Both batch functions, which answer in the same shape on purpose.
  *
@@ -41,7 +39,7 @@ const MAX_ARTWORK = 500;
  * with no cover of its own, is simply absent. Map by id, never by index.
  */
 async function batch(
-  name: "songs-stream-batch" | "songs-artwork-batch",
+  name: "songs-stream-batch",
   songIds: string[],
   limit: number
 ): Promise<Streams> {
@@ -89,15 +87,23 @@ export async function resolveStreams(songIds: string[]): Promise<Streams> {
 }
 
 /**
- * Cover art, already rendered at 160 square by the function.
+ * Cover art for one song, full size.
  *
- * A song with no cover of its own comes back absent rather than with a
- * placeholder, which is what the empty state in the list is for. Records
- * nothing, so re-resolving an expired hour costs the same as the first
- * call.
+ * Through `song-card`, which signs the original upload, and not
+ * through `songs-artwork-batch`, which is a batch and would be the
+ * better call but renders every cover at 160 square. The player draws
+ * one piece of artwork at about 380 CSS pixels, so a 160 thumbnail is
+ * visibly soft on any screen and badly soft on a dense one.
+ *
+ * One song at a time is affordable because there is only ever one on
+ * screen: the player shows the track it is playing, not a list. The
+ * engine asks for the next one as well so it is there before you reach
+ * it. Swap this back to the batch the day it can be asked for a size.
  */
-export async function resolveArtwork(songIds: string[]): Promise<Streams> {
-  return batch("songs-artwork-batch", songIds, MAX_ARTWORK);
+export async function getArtwork(songId: string): Promise<string | null> {
+  if (!UUID.test(songId)) return null;
+  const card = await getSongCard(songId);
+  return card?.artworkUrl ?? null;
 }
 
 /**

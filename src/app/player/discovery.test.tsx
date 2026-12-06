@@ -20,7 +20,7 @@ const reactToSong = vi.fn();
 const refillDeck = vi.fn();
 const undoLike = vi.fn();
 const resolveStreams = vi.fn();
-const resolveArtwork = vi.fn();
+const getArtwork = vi.fn();
 const logPlay = vi.fn();
 
 vi.mock("./discovery-actions", () => ({
@@ -31,7 +31,7 @@ vi.mock("./discovery-actions", () => ({
 
 vi.mock("./actions", () => ({
   resolveStreams: (ids: string[]) => resolveStreams(ids),
-  resolveArtwork: (ids: string[]) => resolveArtwork(ids),
+  getArtwork: (id: string) => getArtwork(id),
   logPlay: (id: string) => logPlay(id),
 }));
 
@@ -61,7 +61,7 @@ beforeEach(() => {
     ],
     expiresAt: Date.now() + 290_000,
   });
-  resolveArtwork.mockResolvedValue({ urls: [], expiresAt: Date.now() + 3e6 });
+  getArtwork.mockResolvedValue(null);
   reactToSong.mockResolvedValue({ ok: true });
   undoLike.mockResolvedValue({ ok: true });
   refillDeck.mockResolvedValue([]);
@@ -80,7 +80,7 @@ afterEach(() => {
     refillDeck,
     undoLike,
     resolveStreams,
-    resolveArtwork,
+    getArtwork,
     logPlay,
   ]) {
     m.mockClear();

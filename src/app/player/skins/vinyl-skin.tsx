@@ -14,8 +14,9 @@ import { VINYL } from "@/lib/player-chrome";
  * rather than guessed: the printed label is the only part of the
  * photograph that is not grey, which makes it findable.
  *
- * The sleeve behind it is the cover again, blurred and dimmed. A record
- * on its own floats; a record half out of its sleeve reads as a record.
+ * The sleeve is in front and the disc behind it, so the record comes
+ * out of the sleeve. Drawn the other way round it reads as a disc
+ * resting on a square, which is not a thing anybody has seen.
  *
  * It keeps turning between tracks and stops where it is when paused,
  * because the animation is paused rather than removed. A disc that
@@ -30,19 +31,12 @@ export function VinylSkin({ engine }: { engine: Engine }) {
   return (
     <div className="flex w-full flex-col items-center gap-5">
       <div className="relative w-full" style={{ aspectRatio: "1.5 / 1" }}>
-        {/* The sleeve: square, left, the disc sliding out of it. */}
-        <div className="absolute inset-y-0 left-0 aspect-square overflow-hidden rounded-sm bg-black/50 shadow-2xl">
-          <RemoteImage
-            src={cover}
-            alt=""
-            className="h-full w-full object-cover"
-          />
-          {/* Card stock, not glass: a sleeve is printed, so it is the
-              cover with a little wear rather than a blur of it. */}
-          <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-black/30" />
-          <div className="absolute inset-y-0 left-0 w-[7%] bg-gradient-to-r from-black/45 to-transparent" />
-        </div>
-
+        {/*
+          The record is drawn first and the sleeve over it, so the disc
+          comes out of the sleeve rather than sitting on top of it. The
+          other way round reads as a record resting on a square, which
+          is not a thing anybody has seen.
+        */}
         <div
           className={`absolute inset-y-0 right-0 aspect-square ${
             playing ? "spin-disc" : "spin-disc spin-paused"
@@ -88,6 +82,19 @@ export function VinylSkin({ engine }: { engine: Engine }) {
               transform: "translate(-50%, -50%)",
             }}
           />
+        </div>
+
+        {/* The sleeve, in front, with the record half out of it. */}
+        <div className="absolute inset-y-0 left-0 aspect-square overflow-hidden rounded-sm bg-black/50 shadow-2xl">
+          <RemoteImage
+            src={cover}
+            alt=""
+            className="h-full w-full object-cover"
+          />
+          {/* Card stock, not glass: a sleeve is printed, so it is the
+              cover with a little wear rather than a blur of it. */}
+          <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-black/30" />
+          <div className="absolute inset-y-0 right-0 w-[6%] bg-gradient-to-l from-black/40 to-transparent" />
         </div>
       </div>
 

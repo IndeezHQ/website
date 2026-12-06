@@ -54,17 +54,13 @@ describe("resolving a stream", () => {
     ).toEqual([]);
   });
 
-  it("asks for the batch functions from exactly one place", () => {
-    // One place to audit, and one place to get wrong. Artwork is in the
-    // same file for the same reason: it is the other thing that must not
-    // be allowed to drift onto a logging endpoint.
-    for (const name of ["songs-stream-batch", "songs-artwork-batch"]) {
-      const callers = files.filter(({ text }) => text.includes(name));
-      expect(
-        callers.map((c) => c.path),
-        name
-      ).toEqual(["src/app/player/actions.ts"]);
-    }
+  it("asks for the batch one from exactly one place", () => {
+    // One place to audit, and one place to get wrong.
+    const callers = files.filter(({ text }) =>
+      text.includes("songs-stream-batch")
+    );
+
+    expect(callers.map((c) => c.path)).toEqual(["src/app/player/actions.ts"]);
   });
 });
 

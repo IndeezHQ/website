@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { logPlay, resolveArtwork, resolveStreams } from "./actions";
+import { getArtwork, logPlay, resolveStreams } from "./actions";
 
-import { ARTWORK_PAGE, inPages } from "@/lib/player-chrome";
 import type { Track } from "@/lib/track";
 
 /**
@@ -66,18 +65,9 @@ export function usePlayerEngine(
   const [loading, setLoading] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
-  /** Cover art for the whole list, by song. Absent means no cover. */
+  /** Cover art by song. Absent means the song has none of its own. */
   const [artwork, setArtwork] = useState(new Map<string, string>());
-  const artworkExpiry = useRef(0);
-  /** One artwork fetch at a time, however often this effect re-runs. */
-  const fetchingArt = useRef(false);
-  /**
-   * Songs we have already asked about.
-   *
-   * Not the same as songs we have a cover for: a song with no cover of
-   * its own comes back absent, and asking again every render because
-   * the map has no entry for it would be an endless round trip.
-   */
+  /** Songs whose artwork we have asked for, answered or not. */
   const askedArt = useRef(new Set<string>());
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -155,61 +145,31 @@ export function usePlayerEngine(
   }, [index, tracks, ensure]);
 
   /*
-   * Artwork for the whole list, in one call per five hundred songs.
+   * Artwork for the song on screen, and the one after it.
    *
-   * Signed URLs, not images: the covers themselves are lazy, so a long
-   * library costs one round trip and only fetches what somebody scrolls
-   * to. If libraries ever get big enough for the JSON to matter, a
-   * visible-slice fetch would go here.
+   * Two, not the whole queue: the player draws one cover at a time, so
+   * fetching a hundred of them would be a hundred round trips for one
+   * picture. The next one is fetched early so it is there before you
+   * reach it.
    *
-   * Guarded by a flag rather than by the clock. An earlier version
-   * pushed the expiry forward before fetching, which read as "already
-   * done" to React's second pass in development and threw the answer
-   * away every time: no covers at all, and nothing in the console.
-   *
-   * Re-run when the hour is up, using a track change as the heartbeat
-   * rather than a timer. Resolving records nothing.
+   * `asked` is songs we have requested, not songs we have a cover for.
+   * A song with no artwork of its own answers null, and keying off the
+   * map would ask again on every render for ever.
    */
   useEffect(() => {
-    if (!tracks.length || fetchingArt.current) return;
+    if (index === null) return;
 
-    /* Either the hour is up, or the queue has grown: a Discovery refill
-       appends cards nobody has asked about yet. */
-    const fresh = tracks.filter((t) => !askedArt.current.has(t.songId));
-    if (!fresh.length && Date.now() < artworkExpiry.current) return;
+    for (const track of [tracks[index], tracks[index + 1]]) {
+      const songId = track?.songId;
+      if (!songId || askedArt.current.has(songId)) continue;
 
-    fetchingArt.current = true;
-    void (async () => {
-      try {
-        const ids = tracks.map((t) => t.songId);
-        for (const id of ids) askedArt.current.add(id);
-
-        const answers = await Promise.all(
-          inPages(ids, ARTWORK_PAGE).map(resolveArtwork)
-        );
-
-        const next = new Map<string, string>();
-        let soonest = Infinity;
-        for (const { urls, expiresAt } of answers) {
-          for (const u of urls) next.set(u.songId, u.url);
-          soonest = Math.min(soonest, expiresAt);
-        }
-
-        /* Every page has to have answered before the hour is banked. One
-           that failed came back with no expiry at all, so the whole lot
-           is retried shortly rather than left short of covers until the
-           hour is out. */
-        artworkExpiry.current =
-          Number.isFinite(soonest) && soonest > 0
-            ? soonest
-            : Date.now() + 60_000;
-
-        setArtwork(next);
-      } finally {
-        fetchingArt.current = false;
-      }
-    })();
-  }, [tracks, index]);
+      askedArt.current.add(songId);
+      void getArtwork(songId).then((url) => {
+        if (!url) return;
+        setArtwork((held) => new Map(held).set(songId, url));
+      });
+    }
+  }, [index, tracks]);
 
   const skip = useCallback(
     (by: number) => {

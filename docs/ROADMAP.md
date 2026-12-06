@@ -190,10 +190,17 @@ like, follow, search, attendance and saved-track RPCs are all live.
 **Notable work:** see [Where parity is not a copy](#where-parity-is-not-a-copy).
 
 **Already shipped:** the player at `/player`, playing the saved songs of
-whichever profile you are acting as, with cover art from
-`songs-artwork-batch` (160 square, signed, one call per five hundred
-songs), three skins, and the app's background videos. Two things to know
-about it.
+whichever profile you are acting as, in three skins over the app's own
+background videos. There is no track list under it, on purpose: the app
+does not have one either. The player is the record or the cassette, you
+skip through it, and the title is on the card.
+
+Cover art comes from `song-card`, one song at a time, rather than from
+`songs-artwork-batch`. The batch would be the better call and is not
+used because every URL it signs is a 160 square render, and the player
+draws one cover at about 380 CSS pixels, which is visibly soft. Switch
+back the day the function can be asked for a size. Two more things to
+know about it.
 
 A play is logged by the website itself, with one insert into `play_events`
 when audio actually starts. It has to be: the `songs-stream` edge function
