@@ -208,6 +208,22 @@ is client state, so the web cannot resume where the phone left off. That is
 a property of the system rather than a thing left to do, and the page says
 so rather than letting people guess.
 
+**Modes** are Liked Songs and Discovery. Top Five and Playlist are named
+in the handover as modes but arrived without an RPC for either, and
+`playlists` is not readable by this build, so they are absent rather
+than present and broken.
+
+Discovery is the swipe deck as buttons. The one rule worth knowing: Next
+is not a dislike. Skipping a card says nothing to the server and the
+song comes round again, while liking or passing is permanent until
+undone and takes the song out of that profile's feed for good. An
+integrity test keeps the two apart, because conflating them empties
+somebody's feed and the only symptom is running out of music.
+
+The reaction is `pass`, not `dislike`. `song_reaction` refuses both
+`dislike` and `skip`, verified against production, so the value is typed
+rather than passed through as a string.
+
 **Skins** are Default, Vinyl and Cassette, drawn over one engine: the
 `<audio>` element lives above all of them, so changing the look mid-song
 does not interrupt it, and an integrity test keeps it that way. The

@@ -35,7 +35,21 @@ type Cached = { url: string; expiresAt: number };
 
 export type Engine = ReturnType<typeof usePlayerEngine>;
 
-export function usePlayerEngine(tracks: Track[]) {
+export function usePlayerEngine(
+  tracks: Track[],
+  /**
+   * Which track to start on, or null for none.
+   *
+   * Liked Songs starts on nothing: it is a list, and you pick. The
+   * Discovery deck starts on the first card, because a deck with
+   * nothing selected shows nothing at all and the buttons that judge
+   * it are disabled.
+   *
+   * Only read on the first render, which is the point: it is a
+   * starting position, not a controlled one.
+   */
+  startAt: number | null = null
+) {
   const audio = useRef<HTMLAudioElement>(null);
   const cache = useRef(new Map<string, Cached>());
   /** The song whose play has already been counted. Null between tracks. */
@@ -47,7 +61,7 @@ export function usePlayerEngine(tracks: Track[]) {
   /** When the last recovery ran, so a dead song cannot spin. */
   const lastRecovery = useRef(0);
 
-  const [index, setIndex] = useState<number | null>(null);
+  const [index, setIndex] = useState<number | null>(startAt);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [position, setPosition] = useState(0);
@@ -57,6 +71,14 @@ export function usePlayerEngine(tracks: Track[]) {
   const artworkExpiry = useRef(0);
   /** One artwork fetch at a time, however often this effect re-runs. */
   const fetchingArt = useRef(false);
+  /**
+   * Songs we have already asked about.
+   *
+   * Not the same as songs we have a cover for: a song with no cover of
+   * its own comes back absent, and asking again every render because
+   * the map has no entry for it would be an endless round trip.
+   */
+  const askedArt = useRef(new Set<string>());
   const [problem, setProblem] = useState<string | null>(null);
 
   const current = index === null ? null : (tracks[index] ?? null);
@@ -150,16 +172,20 @@ export function usePlayerEngine(tracks: Track[]) {
    */
   useEffect(() => {
     if (!tracks.length || fetchingArt.current) return;
-    if (Date.now() < artworkExpiry.current) return;
+
+    /* Either the hour is up, or the queue has grown: a Discovery refill
+       appends cards nobody has asked about yet. */
+    const fresh = tracks.filter((t) => !askedArt.current.has(t.songId));
+    if (!fresh.length && Date.now() < artworkExpiry.current) return;
 
     fetchingArt.current = true;
     void (async () => {
       try {
+        const ids = tracks.map((t) => t.songId);
+        for (const id of ids) askedArt.current.add(id);
+
         const answers = await Promise.all(
-          inPages(
-            tracks.map((t) => t.songId),
-            ARTWORK_PAGE
-          ).map(resolveArtwork)
+          inPages(ids, ARTWORK_PAGE).map(resolveArtwork)
         );
 
         const next = new Map<string, string>();

@@ -281,6 +281,30 @@ describe("cover art", () => {
     expect(resolveArtwork).toHaveBeenCalledWith([A, B]);
   });
 
+  it("survives React running the effect twice", async () => {
+    /*
+     * The bug this is here for: an earlier version pushed the expiry
+     * forward before fetching, so React's second pass saw "already
+     * done", bailed, and the first pass's answer was thrown away by its
+     * own cleanup. No covers at all, and nothing in the console. A
+     * browser caught it and the tests did not, because render() does
+     * not double-invoke on its own.
+     */
+    render(
+      <StrictMode>
+        <Player tracks={tracks} profileId="p-1" />
+      </StrictMode>
+    );
+
+    await waitFor(() =>
+      expect(
+        document.querySelector("img[src='https://signed/a-160.jpg']")
+      ).not.toBeNull()
+    );
+    // Once, not twice: the flag stops the second pass refetching.
+    expect(resolveArtwork).toHaveBeenCalledTimes(1);
+  });
+
   it("shows a cover where there is one and falls back where there is not", async () => {
     render(<Player tracks={tracks} profileId="p-1" />);
     await waitFor(() => expect(resolveArtwork).toHaveBeenCalled());

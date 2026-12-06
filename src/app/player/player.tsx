@@ -1,16 +1,11 @@
 "use client";
 
-import { BackgroundVideo } from "./background-video";
-import { ChromePicker } from "./chrome-picker";
-import { useRemembered } from "./remembered";
-import { CassetteSkin } from "./skins/cassette-skin";
-import { DefaultSkin } from "./skins/default-skin";
-import { VinylSkin } from "./skins/vinyl-skin";
+import { Chrome, useChrome } from "./chrome";
+import { Skin } from "./skins";
 import { Transport } from "./transport-icons";
 import { usePlayerEngine, type Engine } from "./use-engine";
 
 import { RemoteImage } from "@/components/remote-image";
-import { background, isSkin, type SkinKey } from "@/lib/player-chrome";
 import type { Track } from "@/lib/track";
 
 /**
@@ -30,19 +25,7 @@ export function Player({
   profileId: string;
 }) {
   const engine = usePlayerEngine(tracks);
-
-  /* Per profile, because somebody's fan profile and the label they run
-     are different places with different music in them. */
-  const [skin, setSkin] = useRemembered<SkinKey>(
-    `indeez.player.skin.${profileId}`,
-    "default",
-    isSkin
-  );
-  const [backgroundId, setBackground] = useRemembered<string | null>(
-    `indeez.player.background.${profileId}`,
-    null,
-    (v) => background(v) !== null
-  );
+  const chrome = useChrome(profileId);
 
   if (!tracks.length) {
     return (
@@ -52,26 +35,13 @@ export function Player({
     );
   }
 
-  const Skin = {
-    default: DefaultSkin,
-    vinyl: VinylSkin,
-    cassette: CassetteSkin,
-  }[skin === "winamp" ? "default" : skin];
-
   return (
     <div className="flex flex-col gap-8">
-      <BackgroundVideo id={backgroundId} />
-
-      <ChromePicker
-        skin={skin}
-        onSkin={setSkin}
-        backgroundId={backgroundId}
-        onBackground={setBackground}
-      />
+      <Chrome chrome={chrome} />
 
       {engine.current ? (
         <div className="mx-auto w-full max-w-[380px]">
-          <Skin engine={engine} />
+          <Skin which={chrome.skin} engine={engine} />
         </div>
       ) : (
         <p className="text-muted text-center text-sm">

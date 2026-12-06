@@ -139,3 +139,41 @@ describe("the background video", () => {
     expect(src).toContain('addEventListener("canplay"');
   });
 });
+
+describe("discovery", () => {
+  it("never reacts to a song the person only skipped past", () => {
+    /*
+     * A reaction takes a song out of that profile's discovery for
+     * good. Next turns the deck and says nothing. Wiring the two
+     * together would burn through somebody's feed without them having
+     * judged a single track, and the symptom is just "I ran out of
+     * music", which nobody reports as a bug.
+     *
+     * The deck is the only thing allowed to react, and only from the
+     * two verdict buttons.
+     */
+    const callers = files.filter(({ text }) => /reactToSong\s*\(/.test(text));
+
+    expect(callers.map((c) => c.path).sort()).toEqual([
+      "src/app/player/discovery-actions.ts",
+      "src/app/player/discovery.tsx",
+    ]);
+
+    const controls = readFileSync(
+      "src/app/player/discovery-controls.tsx",
+      "utf8"
+    );
+    // The verdicts, and nothing that turns the deck.
+    expect(controls).toContain('label="Like"');
+    expect(controls).toContain('label="Dislike"');
+    expect(controls).not.toMatch(/skip\(|goTo\(/);
+  });
+
+  it("calls the reaction a pass, which is what the enum has", () => {
+    // 'dislike' and 'skip' are both refused by song_reaction, and the
+    // failure is a 22P02 at the moment somebody presses the button.
+    const deck = readFileSync("src/app/player/discovery.tsx", "utf8");
+    expect(deck).toMatch(/"pass"/);
+    expect(deck).not.toMatch(/"dislike"|"skip"/);
+  });
+});
