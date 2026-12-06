@@ -192,7 +192,8 @@ like, follow, search, attendance and saved-track RPCs are all live.
 **Already shipped:** the player at `/player`, playing the saved songs of
 whichever profile you are acting as, with cover art from
 `songs-artwork-batch` (160 square, signed, one call per five hundred
-songs). Two things to know about it.
+songs), three skins, and the app's background videos. Two things to know
+about it.
 
 A play is logged by the website itself, with one insert into `play_events`
 when audio actually starts. It has to be: the `songs-stream` edge function
@@ -206,6 +207,15 @@ There is no now-playing record anywhere on the server, and the app's queue
 is client state, so the web cannot resume where the phone left off. That is
 a property of the system rather than a thing left to do, and the page says
 so rather than letting people guess.
+
+**Skins** are Default, Vinyl and Cassette, drawn over one engine: the
+`<audio>` element lives above all of them, so changing the look mid-song
+does not interrupt it, and an integrity test keeps it that way. The
+background videos are the app's own files off the public bucket. Still
+to do: Winamp, which needs an answer about CORS on the audio host before
+its visualiser can be wired, and the per-profile persistence of
+`designVariant` / `backgroundVideoId`, which is in browser storage until
+we know where the app keeps them.
 
 ---
 

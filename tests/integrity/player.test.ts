@@ -80,8 +80,62 @@ describe("logging a play", () => {
   it("is driven by audio starting, not by a click", () => {
     // onPlay fires on the intent to play. onPlaying fires when sound is
     // coming out, which is the only thing a play count can honestly mean.
-    const player = readFileSync("src/app/player/player.tsx", "utf8");
-    expect(player).toContain("onPlaying=");
-    expect(player).toMatch(/logged\.current !== songId/);
+    const engine = readFileSync("src/app/player/use-engine.tsx", "utf8");
+    expect(engine).toContain("onPlaying:");
+    expect(engine).toMatch(/logged\.current !== songId/);
+  });
+});
+
+describe("the skins", () => {
+  it("never own the audio element", () => {
+    /*
+     * A skin is chrome over a shared engine, which is the whole point of
+     * having skins. One that rendered its own <audio> would stop the
+     * music every time somebody tried a different look, and it would
+     * look like a React bug rather than a design mistake.
+     */
+    const skins = sources("src/app/player/skins");
+    expect(skins.length).toBeGreaterThan(2);
+
+    for (const path of skins) {
+      const text = readFileSync(path, "utf8");
+      expect(text, path).not.toContain("<audio");
+      expect(text, path).not.toContain("useRef<HTMLAudioElement>");
+    }
+  });
+
+  it("resolve no URLs of their own", () => {
+    // Everything that costs a round trip belongs to the engine, so a
+    // skin cannot accidentally make one per swap.
+    for (const path of sources("src/app/player/skins")) {
+      const text = readFileSync(path, "utf8");
+      expect(text, path).not.toMatch(/resolveStreams|resolveArtwork|logPlay/);
+    }
+  });
+});
+
+describe("the background video", () => {
+  it("mutes the element itself, not only the prop", () => {
+    /*
+     * React sets `muted` as a DOM property and never reflects it to the
+     * attribute, and the attribute is what a browser reads when it
+     * decides whether a video may autoplay. Without the imperative set
+     * the background loads, reports readyState 4, and sits on frame one
+     * looking like a badly chosen still.
+     *
+     * Asserted on the source rather than on a render, because jsdom
+     * does not model the autoplay rule: a test of the DOM passes either
+     * way, which is how this got shipped once already.
+     */
+    const src = readFileSync("src/app/player/background-video.tsx", "utf8");
+    expect(src).toMatch(/element\.muted = true/);
+  });
+
+  it("retries once the video can actually play", () => {
+    // play() against a source that was only just set rejects with an
+    // AbortError, and the catch then swallows the fact that nothing is
+    // moving.
+    const src = readFileSync("src/app/player/background-video.tsx", "utf8");
+    expect(src).toContain('addEventListener("canplay"');
   });
 });

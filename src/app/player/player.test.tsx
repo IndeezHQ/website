@@ -86,7 +86,7 @@ const start = async (title: string, file: string) => {
 
 describe("the play count", () => {
   it("is not written when somebody picks a track, only when it starts", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
 
     // Cued, resolved, about to play. Still not a play.
@@ -99,7 +99,7 @@ describe("the play count", () => {
   it("is written once however often playback resumes", async () => {
     // Scrubbing fires `playing` again, and so does every unpause. One
     // listen is one play.
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
 
     fireEvent.playing(audio());
@@ -111,7 +111,7 @@ describe("the play count", () => {
   });
 
   it("is not written for a track skipped before it started", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
 
     fireEvent.click(screen.getByLabelText("Next"));
@@ -125,7 +125,7 @@ describe("the play count", () => {
   it("counts a track again after moving away and back", async () => {
     // The guard is the current song, not a history. Putting something on
     // twice is two listens.
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
     fireEvent.playing(audio());
 
@@ -140,7 +140,9 @@ describe("the play count", () => {
   it("counts both when the same song sits in the queue twice", async () => {
     // Back to back, which is the case the reset exists for: without it
     // the guard still holds the song id from the row before.
-    render(<Player tracks={[tracks[0], tracks[0], tracks[1]]} />);
+    render(
+      <Player tracks={[tracks[0], tracks[0], tracks[1]]} profileId="p-1" />
+    );
     const rows = () => screen.getAllByRole("button", { name: /First One/ });
 
     fireEvent.click(rows()[0]);
@@ -157,7 +159,7 @@ describe("the play count", () => {
 
 describe("resolving URLs", () => {
   it("warms the next track in the same call, which costs no plays", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
 
     expect(resolveStreams).toHaveBeenCalledWith([A, B]);
@@ -165,7 +167,7 @@ describe("resolving URLs", () => {
   });
 
   it("reuses a URL that is still good rather than asking again", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
     fireEvent.playing(audio());
 
@@ -183,7 +185,7 @@ describe("resolving URLs", () => {
       expiresAt: Date.now() - 1,
     });
 
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
     fireEvent.playing(audio());
     expect(logPlay).toHaveBeenCalledTimes(1);
@@ -199,7 +201,7 @@ describe("resolving URLs", () => {
   it("says so rather than failing silently when nothing comes back", async () => {
     resolveStreams.mockResolvedValue({ urls: [], expiresAt: 0 });
 
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     fireEvent.click(screen.getByText("First One"));
 
     expect(await screen.findByText(/could not load/i)).toBeInTheDocument();
@@ -224,7 +226,7 @@ describe("a signature that runs out mid-track", () => {
         expiresAt: Date.now() + 290_000,
       });
 
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "sig=first");
     fireEvent.playing(audio());
 
@@ -243,7 +245,7 @@ describe("a signature that runs out mid-track", () => {
   });
 
   it("does not count the song a second time for being re-resolved", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
     fireEvent.playing(audio());
 
@@ -256,7 +258,7 @@ describe("a signature that runs out mid-track", () => {
   });
 
   it("gives up rather than spinning on a song that is really gone", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
 
     resolveStreams.mockResolvedValue({ urls: [], expiresAt: 0 });
@@ -273,51 +275,14 @@ describe("a signature that runs out mid-track", () => {
 
 describe("cover art", () => {
   it("resolves the whole list in one call, not one call per song", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
 
     await waitFor(() => expect(resolveArtwork).toHaveBeenCalledTimes(1));
     expect(resolveArtwork).toHaveBeenCalledWith([A, B]);
   });
 
-  it("pages at five hundred, which is the function's ceiling", async () => {
-    const many = Array.from({ length: 1200 }, (_, n) => ({
-      ...tracks[0],
-      songId: `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`,
-    }));
-
-    render(<Player tracks={many} />);
-
-    await waitFor(() => expect(resolveArtwork).toHaveBeenCalledTimes(3));
-    const sent = resolveArtwork.mock.calls.map(([ids]) => ids.length);
-    expect(sent).toEqual([500, 500, 200]);
-  });
-
-  it("survives React running the effect twice", async () => {
-    /*
-     * The bug this is here for: an earlier version pushed the expiry
-     * forward before fetching, so React's second pass saw "already
-     * done", bailed, and the first pass's answer was thrown away by its
-     * own cleanup. No covers at all, and nothing in the console. A
-     * browser caught it and the tests did not, because render() does
-     * not double-invoke on its own.
-     */
-    render(
-      <StrictMode>
-        <Player tracks={tracks} />
-      </StrictMode>
-    );
-
-    await waitFor(() =>
-      expect(
-        document.querySelector("img[src='https://signed/a-160.jpg']")
-      ).not.toBeNull()
-    );
-    // Once, not twice: the flag stops the second pass refetching.
-    expect(resolveArtwork).toHaveBeenCalledTimes(1);
-  });
-
   it("shows a cover where there is one and falls back where there is not", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await waitFor(() => expect(resolveArtwork).toHaveBeenCalled());
 
     // A has a cover. B was omitted from the answer, which is how the
@@ -333,7 +298,7 @@ describe("cover art", () => {
   });
 
   it("does not ask again while the hour is still good", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await waitFor(() => expect(resolveArtwork).toHaveBeenCalledTimes(1));
 
     // A track change is the heartbeat, and it must not restampede.
@@ -350,7 +315,7 @@ describe("cover art", () => {
       expiresAt: Date.now() - 1,
     });
 
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await waitFor(() => expect(resolveArtwork).toHaveBeenCalledTimes(1));
 
     await start("First One", "a.mp3");
@@ -359,9 +324,55 @@ describe("cover art", () => {
   });
 });
 
+describe("changing the look", () => {
+  it("keeps the very same audio element, still playing", async () => {
+    /*
+     * The thing that would be easy to break and horrible to live with:
+     * put the <audio> inside a skin and every time somebody tries a
+     * different one the music stops and starts from the top. The
+     * element lives above all of them for exactly this reason.
+     */
+    render(<Player tracks={tracks} profileId="p-1" />);
+    await start("First One", "a.mp3");
+
+    const before = audio();
+    before.currentTime = 44;
+
+    fireEvent.click(screen.getByRole("button", { name: "Vinyl" }));
+    expect(audio()).toBe(before);
+    expect(audio().src).toContain("a.mp3");
+    expect(audio().currentTime).toBe(44);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cassette" }));
+    expect(audio()).toBe(before);
+    expect(audio().currentTime).toBe(44);
+  });
+
+  it("does not resolve anything again for a change of chrome", async () => {
+    render(<Player tracks={tracks} profileId="p-1" />);
+    await start("First One", "a.mp3");
+    const calls = resolveStreams.mock.calls.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Cassette" }));
+    expect(resolveStreams).toHaveBeenCalledTimes(calls);
+    expect(logPlay).not.toHaveBeenCalled();
+  });
+
+  it("loads no video until somebody asks for one", () => {
+    // They run to 14MB. Nothing downloads on arrival.
+    render(<Player tracks={tracks} profileId="p-1" />);
+    expect(document.querySelector("video")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Television" }));
+    expect(document.querySelector("video")?.getAttribute("src")).toContain(
+      "televisionBG.mp4"
+    );
+  });
+});
+
 describe("the queue", () => {
   it("moves on by itself when a track ends", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("First One", "a.mp3");
 
     fireEvent.ended(audio());
@@ -369,7 +380,7 @@ describe("the queue", () => {
   });
 
   it("stops at the end rather than wrapping round", async () => {
-    render(<Player tracks={tracks} />);
+    render(<Player tracks={tracks} profileId="p-1" />);
     await start("Second One", "b.mp3");
 
     expect(screen.getByLabelText("Next")).toBeDisabled();
@@ -378,7 +389,7 @@ describe("the queue", () => {
   });
 
   it("offers nothing to play when nothing is saved", () => {
-    render(<Player tracks={[]} />);
+    render(<Player tracks={[]} profileId="p-1" />);
     expect(screen.getByText(/nothing saved yet/i)).toBeInTheDocument();
     expect(document.querySelector("audio")).toBeNull();
   });

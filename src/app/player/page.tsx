@@ -43,9 +43,7 @@ export default async function PlayerPage({
   const tracks = await getLibrary(active.profileId);
 
   return (
-    /* Room at the bottom for the now-playing bar, which is fixed to
-       the window and would otherwise sit over the last few rows. */
-    <div className="flex flex-col gap-6 pb-36">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p className="text-muted text-sm">
           {tracks.length
@@ -55,7 +53,11 @@ export default async function PlayerPage({
         <LibrarySwitcher identities={identities} activeId={active.profileId} />
       </div>
 
-      <Player key={active.profileId} tracks={tracks} />
+      <Player
+        key={active.profileId}
+        tracks={tracks}
+        profileId={active.profileId}
+      />
 
       <p className="text-faint text-xs leading-relaxed">
         The queue lives in this tab. Nothing records what the app is playing, so
