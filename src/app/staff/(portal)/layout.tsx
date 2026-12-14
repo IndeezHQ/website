@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-
-import { StaffNav } from "./staff-nav";
 
 import { getStaffSession } from "@/lib/staff";
 
@@ -15,6 +14,13 @@ import { getStaffSession } from "@/lib/staff";
  * This decides what renders. It is not what keeps the data safe, which is
  * RLS and the staff RPCs in Postgres. If this check were somehow skipped,
  * the pages behind it would render empty rather than leak.
+ *
+ * No section nav. The Newsroom and Stats are two different jobs reached
+ * from two tiles on the dashboard, and a row of tabs across the top of
+ * both of them puts the other one back in your way: it says they are
+ * one thing with a switch, which is the arrangement they were pulled
+ * out of. The way between them is the dashboard, as it is for the Zine
+ * and the player.
  */
 
 export const metadata: Metadata = {
@@ -44,10 +50,13 @@ export default async function StaffLayout({
             Indeez internal. Not for sharing.
           </p>
         </div>
-        <p className="text-faint text-xs">{session.email}</p>
+        <div className="text-faint flex items-center gap-4 text-xs">
+          <span>{session.email}</span>
+          <Link href="/dashboard" className="hover:text-fg transition-colors">
+            Your dashboard
+          </Link>
+        </div>
       </header>
-
-      <StaffNav />
 
       <main className="mt-8">{children}</main>
     </div>
