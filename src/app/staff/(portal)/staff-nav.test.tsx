@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -19,7 +19,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 declare global {
-  // eslint-disable-next-line no-var
   var __pathname: string | undefined;
 }
 
@@ -29,10 +28,14 @@ const show = (pathname: string) => {
 };
 
 describe("the staff nav", () => {
-  it("puts the newsroom first, because it is the one that does work", () => {
+  it("holds two sections, because they are two jobs", () => {
+    // Editorial and numbers. It was three tabs with the numbers split
+    // across two of them, which read as one thing with a reporting tab
+    // bolted on. Newsroom first: curating is daily, numbers are a
+    // weekly glance.
     show("/staff/newsroom");
     const tabs = screen.getAllByRole("link").map((a) => a.textContent);
-    expect(tabs).toEqual(["Newsroom", "App stats", "Performance"]);
+    expect(tabs).toEqual(["Newsroom", "Stats"]);
   });
 
   it("marks only the section you are in", () => {
@@ -49,9 +52,9 @@ describe("the staff nav", () => {
     expect(current).toEqual(["Newsroom"]);
   });
 
-  it("marks App stats on its own page and nowhere else", () => {
+  it("marks Stats on its own page and nowhere else", () => {
     show("/staff/stats");
-    expect(screen.getByRole("link", { name: "App stats" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Stats" })).toHaveAttribute(
       "aria-current",
       "page"
     );
@@ -64,5 +67,13 @@ describe("the staff nav", () => {
     // /staff redirects, so the first tab is also where you land.
     const index = readFileSync("src/app/staff/(portal)/page.tsx", "utf8");
     expect(index).toContain('redirect("/staff/newsroom")');
+  });
+
+  it("keeps release health with the rest of the numbers", () => {
+    // Performance was a section of its own with three tiles in it, two
+    // of them waiting on a token. It is a block on the Stats page now.
+    const stats = readFileSync("src/app/staff/(portal)/stats/page.tsx", "utf8");
+    expect(stats).toContain("<Performance />");
+    expect(existsSync("src/app/staff/(portal)/performance")).toBe(false);
   });
 });

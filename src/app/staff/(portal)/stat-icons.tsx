@@ -19,7 +19,8 @@ export type StatIconName =
   | "shares"
   | "crashes"
   | "version"
-  | "release";
+  | "release"
+  | "chart";
 
 const paths: Record<StatIconName, React.ReactNode> = {
   // A crowd.
@@ -75,6 +76,16 @@ const paths: Record<StatIconName, React.ReactNode> = {
     </>
   ),
   // A build, tagged.
+  // Bars on a baseline. The set is otherwise all nouns from the app;
+  // this is the one that just means "numbers".
+  chart: (
+    <>
+      <path d="M3.5 20.5h17" />
+      <path d="M7 20.5V12" />
+      <path d="M12 20.5V5.5" />
+      <path d="M17 20.5V9" />
+    </>
+  ),
   version: (
     <>
       <rect x="6" y="2" width="12" height="20" rx="2.5" />

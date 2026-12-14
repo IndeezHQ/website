@@ -1,15 +1,23 @@
+import { Performance } from "./performance";
+
 import { KpiTile } from "../kpi-tile";
 
 import { formatCount, getAppStats, type Trend } from "@/lib/app-stats";
 
 /**
- * App stats.
+ * Stats: how the app is doing.
  *
- * Every number here is real. `app_stats()` has carried them since it
- * shipped, so the tiles that said "needs the KPI RPC" were describing a
- * situation that had already been solved.
+ * Two blocks on one page rather than two tabs. They are both numbers
+ * about the app, there are nine tiles between them, and a tab you have
+ * to remember exists is a worse place to keep three of them than a
+ * scroll.
+ *
+ * Every number in the first block is real. `app_stats()` has carried
+ * them since it shipped, so the tiles that once said "needs the KPI
+ * RPC" were describing a problem that had already been solved. The
+ * second block is mostly waiting on tokens, and each tile names which.
  */
-export const metadata = { title: "App stats" };
+export const metadata = { title: "Stats" };
 
 /** "412 in the last 7 days", or nothing when a period was quiet. */
 function since(t: Trend): string | undefined {
@@ -18,7 +26,7 @@ function since(t: Trend): string | undefined {
   return undefined;
 }
 
-export default async function AppStatsPage() {
+export default async function StatsPage() {
   const stats = await getAppStats();
 
   if (!stats) {
@@ -30,6 +38,10 @@ export default async function AppStatsPage() {
           <p className="text-muted mx-auto mt-2 max-w-md text-sm leading-relaxed">
             app_stats did not answer. Worth a look at the server logs.
           </p>
+        </div>
+
+        <div className="mt-10">
+          <Performance />
         </div>
       </section>
     );
@@ -86,6 +98,10 @@ export default async function AppStatsPage() {
             stats.zine.hidden
           )} hidden`}
         />
+      </div>
+
+      <div className="mt-10">
+        <Performance />
       </div>
     </section>
   );

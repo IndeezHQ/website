@@ -62,19 +62,27 @@ export default async function DashboardPage() {
           />
 
           {/*
-            The whole staff portal, not one room in it. This said
-            "Newsroom" and went to /staff/newsroom, which left App
-            stats and Performance behind a door named after the third
-            thing in there: the only way to reach the numbers was to
-            open the newsroom and then notice the tabs.
+            Two doors, because they are two jobs. One tile called
+            Staff put the numbers behind a tab nobody had reason to
+            open, and before that the numbers were behind a tile
+            called Newsroom, which was worse.
           */}
           {session?.isStaff && (
-            <HubTile
-              icon="users"
-              label="Staff"
-              description="Curate the Zine feed, and the numbers behind the app."
-              href="/staff"
-            />
+            <>
+              <HubTile
+                icon="songs"
+                label="Newsroom"
+                description="Curate the Zine feed, manage sources, write an Indeez original."
+                href="/staff/newsroom"
+              />
+
+              <HubTile
+                icon="chart"
+                label="Stats"
+                description="Users, plays, uploads, and how the release is doing."
+                href="/staff/stats"
+              />
+            </>
           )}
         </div>
       </section>

@@ -3,7 +3,7 @@ import { KpiTile } from "../kpi-tile";
 import { CONSOLES, getAppleStatus } from "@/lib/store-status";
 
 /**
- * Performance and release health.
+ * Release health, the second half of Stats.
  *
  * The App Store half is real: Apple's lookup endpoint needs no credentials,
  * so this page knows what is publicly on sale and will say so the moment it
@@ -11,9 +11,7 @@ import { CONSOLES, getAppleStatus } from "@/lib/store-status";
  * each tile names which one rather than saying "coming soon", so the next
  * person knows what unblocks it.
  */
-export const metadata = { title: "Performance" };
-
-export default async function PerformancePage() {
+export async function Performance() {
   const apple = await getAppleStatus();
 
   const appleValue = !apple
