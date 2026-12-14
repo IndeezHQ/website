@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { BackgroundVideo } from "./background-video";
-import { ChromePicker, OptionsButton } from "./chrome-picker";
+import { ChromePicker } from "./chrome-picker";
 import { useRemembered } from "./remembered";
 
 import { background, isSkin, type SkinKey } from "@/lib/player-chrome";

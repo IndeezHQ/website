@@ -107,7 +107,7 @@ describe("the vinyl skin", () => {
 
   it("draws the sleeve over the record, not under it", () => {
     // A disc resting on a square is not a thing anybody has seen.
-    const { container } = render(
+    render(
       <VinylSkin
         engine={engine(true)}
         accent="#E84B8A"

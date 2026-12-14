@@ -113,28 +113,6 @@ export function ChromePicker({
   );
 }
 
-/** Three lines, top right, as the app has it. */
-export function OptionsButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Player options"
-      className="border-line text-muted hover:border-fg/30 hover:text-fg grid size-9 place-items-center rounded-full border transition-colors"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden className="size-4">
-        <path
-          d="M4 7h16M4 12h16M4 17h16"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          fill="none"
-        />
-      </svg>
-    </button>
-  );
-}
-
 function Row({
   label,
   children,

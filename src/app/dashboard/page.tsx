@@ -72,7 +72,7 @@ export default async function DashboardPage() {
             <HubTile
               icon="users"
               label="Staff"
-              description="App stats, performance, and the Newsroom for curating the Zine."
+              description="Curate the Zine feed, and the numbers behind the app."
               href="/staff"
             />
           )}

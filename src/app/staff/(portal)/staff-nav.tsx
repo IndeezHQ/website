@@ -3,11 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** The three sections of the portal. Newsroom is the one that does work. */
+/**
+ * The three sections of the portal, in the order they are used.
+ *
+ * Newsroom first because it is the one that does work: curating the
+ * feed is a daily job and the numbers are a weekly glance. /staff
+ * redirects here, so the first tab is also where the door opens.
+ */
 const sections = [
-  { href: "/staff", label: "App stats" },
-  { href: "/staff/performance", label: "Performance" },
   { href: "/staff/newsroom", label: "Newsroom" },
+  { href: "/staff/stats", label: "App stats" },
+  { href: "/staff/performance", label: "Performance" },
 ] as const;
 
 export function StaffNav() {
@@ -16,10 +22,10 @@ export function StaffNav() {
   return (
     <nav className="mt-6 flex flex-wrap gap-2">
       {sections.map(({ href, label }) => {
-        // Exact match for the index, prefix for the rest, or "App stats"
-        // would look active on every page.
-        const active =
-          href === "/staff" ? pathname === href : pathname.startsWith(href);
+        // Every section has its own path now, so a prefix match is
+        // enough: the index used to be /staff and needed an exact
+        // match or it looked active on every page in the portal.
+        const active = pathname.startsWith(href);
 
         return (
           <Link
