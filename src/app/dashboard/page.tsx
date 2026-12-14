@@ -61,12 +61,19 @@ export default async function DashboardPage() {
             href="/player"
           />
 
+          {/*
+            The whole staff portal, not one room in it. This said
+            "Newsroom" and went to /staff/newsroom, which left App
+            stats and Performance behind a door named after the third
+            thing in there: the only way to reach the numbers was to
+            open the newsroom and then notice the tabs.
+          */}
           {session?.isStaff && (
             <HubTile
-              icon="songs"
-              label="Newsroom"
-              description="Curate the Zine feed, manage sources, write an Indeez original."
-              href="/staff/newsroom"
+              icon="users"
+              label="Staff"
+              description="App stats, performance, and the Newsroom for curating the Zine."
+              href="/staff"
             />
           )}
         </div>
