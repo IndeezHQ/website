@@ -10,16 +10,17 @@
  */
 
 /**
- * The three the app has. Winamp was a fourth here and is gone again: it
+ * The four the app has. Winamp was a fifth here and is gone again: it
  * fell through to Default, which is worse than not offering it, and its
  * visualiser needs an answer about CORS on the audio host first.
  */
-export type SkinKey = "default" | "vinyl" | "cassette";
+export type SkinKey = "default" | "vinyl" | "cassette" | "mp4";
 
 export const SKINS: { key: SkinKey; label: string; note: string }[] = [
   { key: "default", label: "Default", note: "The cover, and nothing else." },
   { key: "vinyl", label: "Vinyl", note: "A record, turning." },
   { key: "cassette", label: "Cassette", note: "Reels, and a tape that winds." },
+  { key: "mp4", label: "MP4", note: "A click wheel, in your own colour." },
 ];
 
 export const isSkin = (v: unknown): v is SkinKey =>
@@ -273,3 +274,60 @@ export function inPages<T>(items: T[], size: number): T[][] {
 
 /** What `songs-artwork-batch` accepts in one call. */
 export const ARTWORK_PAGE = 500;
+
+/**
+ * The MP4: a click-wheel player, in the app's numbers.
+ *
+ * The body is anodised in the profile's accent, which is the whole
+ * idea. The app tried the background colour first and it came out
+ * near-black on a dark theme; the accent is the vivid one somebody
+ * actually chose.
+ *
+ * The screen is a fixed light panel on purpose, so whatever colour the
+ * body is, the accent still reads against it on the progress line.
+ *
+ * Our own device. The form is fair game; the name and the marks are
+ * not, so nothing here says iPod and no Apple glyph is drawn.
+ */
+export const MP4 = {
+  /** The brushed grain over the colour. 2.27MB of PNG in the app. */
+  texture: "/player/panel-noise.webp",
+  textureOpacity: 0.3,
+  /** Of the screen's width. */
+  artworkWidth: 0.44,
+  wheelWidth: 0.62,
+  /** The lean. The sign is settled by looking: see the skin. */
+  tiltDegrees: 24,
+  perspective: 600,
+  /** Of the cover's height, and how far it fades. */
+  reflectionHeight: 0.28,
+  reflectionOpacity: 0.25,
+  /** One turn of the wheel, in seconds of audio. */
+  secondsPerRevolution: 45,
+  /** How far a pointer moves before a tap becomes a scrub. */
+  scrubThresholdPx: 10,
+  /** The centre button, as a share of the wheel. */
+  centreButton: 0.42,
+} as const;
+
+/**
+ * The screen. A constant light panel, not themed: the point of it is
+ * that the profile's colour has something steady to read against.
+ */
+export const LCD = {
+  bg: "#eef1f5",
+  header: "#dfe6ee",
+  text: "#1b1c20",
+  muted: "#71747c",
+  line: "#c9ccd2",
+} as const;
+
+/** The wheel stays classic silver. The colour lives on the body. */
+export const WHEEL = {
+  face: "#eeeef0",
+  rim: "#c7c7cc",
+  label: "#8c8c91",
+  button: "#e2e2e6",
+  buttonRim: "#b7b7bd",
+  buttonGlyph: "#9a9a9f",
+} as const;

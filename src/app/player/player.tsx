@@ -74,6 +74,7 @@ export function Player({
           accent={accent}
           onBackground={chrome.openOptions}
           onShare={() => {}}
+          onMode={chrome.openMode}
         />
       </div>
 

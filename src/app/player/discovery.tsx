@@ -162,6 +162,7 @@ export function Discovery({
             accent={accent}
             onBackground={chrome.openOptions}
             onShare={() => {}}
+            onMode={chrome.openMode}
           />
         </div>
       )}

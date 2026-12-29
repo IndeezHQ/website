@@ -243,12 +243,15 @@ from a description of them, so the proportions, the hardware palette,
 the key order and wording, the reel and label geometry and the spin
 speeds are the app's own numbers.
 
-**Skins** are Default, Vinyl and Cassette, drawn over one engine: the
+**Skins** are Default, Vinyl, Cassette and MP4, drawn over one engine: the
 `<audio>` element lives above all of them, so changing the look mid-song
 does not interrupt it, and an integrity test keeps it that way. The
-background videos are the app's own files off the public bucket. Still
-to do: Winamp, which needs an answer about CORS on the audio host before
-its visualiser can be wired, and the per-profile persistence of
+background videos are the app's own files off the public bucket. The MP4 is a click wheel: the body is anodised in the profile's accent
+under the app's own brushed texture, the screen is a fixed light panel so
+the colour has something steady to read against, and dragging around the
+ring scrubs at one revolution per forty five seconds. Still to do:
+Winamp, which needs an answer about CORS on the audio host before its
+visualiser can be wired, and the per-profile persistence of
 `designVariant` / `backgroundVideoId`, which is in browser storage until
 we know where the app keeps them.
 

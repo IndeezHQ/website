@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -13,6 +13,7 @@ import {
   backgroundUrl,
   inPages,
   isSkin,
+  MP4,
   REEL,
   shellFor,
 } from "./player-chrome";
@@ -162,10 +163,15 @@ describe("skins", () => {
     expect(SKINS[0].key).toBe("default");
   });
 
-  it("offers exactly the three the app has", () => {
+  it("offers exactly the four the app has", () => {
     // Winamp lived here for a while and fell through to Default, which
     // is worse than not offering it.
-    expect(SKINS.map((s) => s.key)).toEqual(["default", "vinyl", "cassette"]);
+    expect(SKINS.map((s) => s.key)).toEqual([
+      "default",
+      "vinyl",
+      "cassette",
+      "mp4",
+    ]);
     expect(isSkin("winamp")).toBe(false);
   });
 });
@@ -229,5 +235,61 @@ describe("parity with the app", () => {
     // through a song is worse than both being slightly wrong.
     expect(REEL.hub).toBe(0.34);
     expect(REEL.pack).toBe(0.92);
+  });
+});
+
+describe("the MP4", () => {
+  it("ships the brushed texture it points at", () => {
+    // 2.27MB of PNG in the app. Nobody should download that to see a
+    // grain at 30% opacity.
+    expect(existsSync(`public${MP4.texture}`)).toBe(true);
+    expect(MP4.texture.endsWith(".webp")).toBe(true);
+  });
+
+  it("keeps the app's proportions and its forty five second turn", () => {
+    expect(MP4.artworkWidth).toBe(0.44);
+    expect(MP4.wheelWidth).toBe(0.62);
+    expect(MP4.secondsPerRevolution).toBe(45);
+    expect(MP4.tiltDegrees).toBe(24);
+    expect(MP4.perspective).toBe(600);
+  });
+
+  it("leaves the screen and the wheel out of the theme", () => {
+    /*
+     * The body takes the profile's accent and nothing else does. A
+     * themed screen under a themed wheel on a themed body is one
+     * coloured shape; the colour needs something steady to be a
+     * colour against.
+     */
+    const skin = readFileSync("src/app/player/skins/mp4-skin.tsx", "utf8");
+    const wheel = readFileSync("src/app/player/skins/mp4-wheel.tsx", "utf8");
+
+    // The body and the progress line take it; nothing else.
+    expect(skin).toContain("backgroundColor: accent");
+    expect(wheel).not.toContain("accent");
+  });
+
+  it("never claims to be the thing it is shaped like", () => {
+    /*
+     * Our own device. The form is fair game; the name and the marks
+     * are not, so the name must not reach anything rendered.
+     *
+     * Comments are stripped first: the files explain the rule by
+     * naming the thing, and a test that cannot tell prose from code
+     * fails on its own documentation.
+     */
+    for (const path of [
+      "src/app/player/skins/mp4-skin.tsx",
+      "src/app/player/skins/mp4-wheel.tsx",
+      "src/lib/player-chrome.ts",
+    ]) {
+      const code = readFileSync(path, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "")
+        .toLowerCase();
+
+      expect(code, path).not.toContain("ipod");
+      expect(code, path).not.toContain("apple");
+    }
   });
 });
