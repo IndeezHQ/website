@@ -46,19 +46,27 @@ describe("fonts", () => {
     }
   });
 
-  it("never hosts a face without a web licence", () => {
-    // All rights reserved, no web embedding. Hosting one would be the
-    // kind of mistake that is invisible until somebody's lawyer writes.
-    for (const banned of [
-      "Retrohouse",
-      "28DaysLater",
-      "BlackDahlia",
-      "Bocklin",
-    ]) {
-      expect(css).not.toContain(banned);
-      expect(existsSync(`public/fonts/${banned}.ttf`)).toBe(false);
-      expect(existsSync(`public/fonts/${banned}.otf`)).toBe(false);
+  it("serves the four that were held back, now they are cleared", () => {
+    /*
+     * These were refused until 29 December 2026, by product decision
+     * while their licence position was unresolved. That decision has
+     * changed; this is the test that was enforcing the old one.
+     *
+     * It is kept rather than deleted so the four are still named here:
+     * if the position changes back, this is where it is visible, and
+     * a file silently missing from the set would otherwise read as a
+     * face that just never loads.
+     */
+    for (const key of ["Retrohouse", "28DaysLater", "BlackDahlia", "Bocklin"]) {
+      expect(css, key).toContain(key);
+      expect(existsSync(`public/fonts/${key}.ttf`), key).toBe(true);
     }
+  });
+
+  it("quotes a family that starts with a digit", () => {
+    // An unquoted CSS family identifier may not begin with a digit, so
+    // `font-family: 28DaysLater` is dropped and the face never loads.
+    expect(css).toContain('font-family: "28DaysLater"');
   });
 
   it("ships the licence file the OFL requires to travel with them", () => {

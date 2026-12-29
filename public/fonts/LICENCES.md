@@ -14,9 +14,15 @@ Full OFL text: https://openfontlicense.org/
 
 ## Pre-existing fonts
 
-These four shipped before the licence audit and are retained by product
-decision. Their licence position is **unresolved** and tracked separately; they
-are listed here for completeness, not as cleared.
+These four shipped before the licence audit. The website held them back and
+served the system font in their place until **29 December 2026**, when they
+were cleared for the web by product decision and self-hosted here.
+
+That decision is recorded, not evidenced: this file reports what each font
+file declares in its own `name` table, and two of them still declare all
+rights reserved. Nothing here supersedes that. If the clearance rests on a
+purchase, a written grant or correspondence, that paperwork is the thing a
+reader needs and it is not in this repository.
 
 | Key           | Declared copyright                                      |
 | ------------- | ------------------------------------------------------- |

@@ -114,9 +114,8 @@ export function ThemeFields({ theme, fonts }: { theme: Theme; fonts: Font[] }) {
 
       <FontPicker fonts={fonts} value={font} onChange={setFont} />
       <p className="text-faint -mt-2 text-xs leading-relaxed">
-        Four faces in the app cannot be served here: Retrohouse, BlackDahlia,
-        Bocklin and 28DaysLater are all rights reserved with no web licence.
-        Pick one of those in the app and your profile shows the default here.
+        Every face in the app is here. A new one picked in the app before it
+        reaches the web shows your profile in the default until it does.
       </p>
 
       <label className={label}>

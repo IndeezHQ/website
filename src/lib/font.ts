@@ -76,12 +76,13 @@ export function fontFamily(key: string | null): string | undefined {
  * The faces this site carries itself.
  *
  * These ship inside the app and have no backend row, so the website
- * either hosts the file or lets the key fall through to the system
- * font. Retrohouse, 28DaysLater, BlackDahlia and Bocklin are
- * deliberately absent: all rights reserved, no web licence. A profile
- * using one gets the system face here, which is expected rather than a
- * bug. See public/fonts/LICENCES.md, which the OFL requires to ship
- * alongside.
+ * hosts the file itself or the key falls through to the system font.
+ *
+ * The last four were absent until 29 December 2026, when the licence
+ * position was resolved and they were cleared to serve. They are a
+ * product decision rather than an audit result; the record is in
+ * public/fonts/LICENCES.md, which the OFL requires to ship alongside
+ * the cleared ones.
  *
  * Unlike the backend set, this list is static because the files are
  * static. A test asserts it matches what is in public/fonts and what
@@ -101,6 +102,10 @@ export const BUNDLED_FONTS: Font[] = [
   ["Mess", "otf"],
   ["TypefessePleine", "otf"],
   ["TypefesseClaireObscure", "otf"],
+  ["Retrohouse", "ttf"],
+  ["28DaysLater", "ttf"],
+  ["BlackDahlia", "ttf"],
+  ["Bocklin", "ttf"],
 ].map(([key, ext]) => ({
   key,
   label: key,

@@ -117,12 +117,12 @@ describe("getProfileFont", () => {
     /*
      * Not a failure. The name still goes in the font-family, the
      * browser cannot find it, and the system stack takes over, which
-     * is what the app does with a face it has not got. Retrohouse and
-     * the other three unlicensed faces land here.
+     * is what the app does with a face it has not got. A face added to
+     * the app before it reaches the backend or this repo lands here.
      */
     answers([ROW]);
     const { getProfileFont } = await load();
-    expect(await getProfileFont("Retrohouse")).toBeNull();
+    expect(await getProfileFont("AFaceNobodyShipped")).toBeNull();
     expect(await getProfileFont(null)).toBeNull();
   });
 });

@@ -177,23 +177,20 @@ describe("the helpers ported from the app", () => {
 });
 
 describe("the faces this site carries itself", () => {
-  it("hosts none the licences do not cover", () => {
-    // All rights reserved, no web embedding. Hosting one would be the
-    // kind of mistake that is invisible until somebody's lawyer writes.
-    for (const banned of [
-      "Retrohouse",
-      "28DaysLater",
-      "BlackDahlia",
-      "Bocklin",
-    ]) {
-      expect(BUNDLED_FONTS.map((f) => f.key)).not.toContain(banned);
+  it("carries the four that were held back on licence grounds", () => {
+    // Cleared by product decision on 29 December 2026. See
+    // public/fonts/LICENCES.md.
+    for (const key of ["Retrohouse", "28DaysLater", "BlackDahlia", "Bocklin"]) {
+      expect(BUNDLED_FONTS.map((f) => f.key)).toContain(key);
     }
   });
 
   it("points every one at a real font file on this site", () => {
     for (const font of BUNDLED_FONTS) {
-      expect(font.key).toMatch(/^[A-Za-z]+$/);
-      expect(font.src).toMatch(/^\/fonts\/[A-Za-z]+\.(otf|ttf)$/);
+      // 28DaysLater starts with a digit, which is why every family
+      // name is quoted wherever it is written.
+      expect(font.key).toMatch(/^[A-Za-z0-9]+$/);
+      expect(font.src).toMatch(/^\/fonts\/[A-Za-z0-9]+\.(otf|ttf)$/);
       // The format hint lets a browser skip a download it cannot use,
       // so a wrong one silently drops the face.
       expect(font.format).toBe(

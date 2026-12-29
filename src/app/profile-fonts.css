@@ -6,13 +6,12 @@
  *
  * `font-display: swap` matches the app: the system face shows first and
  * the display face replaces it, rather than holding the text back. All
- * thirteen are declared and none is fetched until something asks for it,
- * so a profile costs one file, not 1.5MB.
+ * seventeen are declared and none is fetched until something asks for
+ * it, so a profile costs one file, not 2MB.
  *
- * Only licence-cleared faces are here. Retrohouse, 28DaysLater,
- * BlackDahlia and Bocklin are all rights reserved with no web licence, so
- * profiles using them fall back to the system face. See
- * public/fonts/LICENCES.md, which the OFL requires to ship alongside.
+ * See public/fonts/LICENCES.md, which the OFL requires to ship
+ * alongside the cleared faces. The last four were held back until
+ * 29 December 2026 while their licence position was unresolved.
  *
  * These thirteen are the site's own files, and they are all it carries.
  * The forty Indeez faces come from the backend and are declared at
@@ -99,5 +98,34 @@
 @font-face {
   font-family: "TypefesseClaireObscure";
   src: url("/fonts/TypefesseClaireObscure.otf") format("opentype");
+  font-display: swap;
+}
+
+/*
+ * The quotes around 28DaysLater are not optional. An unquoted CSS
+ * family identifier may not start with a digit, so the rule would be
+ * dropped and the face would never load, silently.
+ */
+@font-face {
+  font-family: "Retrohouse";
+  src: url("/fonts/Retrohouse.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "28DaysLater";
+  src: url("/fonts/28DaysLater.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BlackDahlia";
+  src: url("/fonts/BlackDahlia.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bocklin";
+  src: url("/fonts/Bocklin.ttf") format("truetype");
   font-display: swap;
 }
