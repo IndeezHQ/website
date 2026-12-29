@@ -231,12 +231,9 @@ export function Mp4ClickWheel({
           left: size * 0.3,
           width: size * 0.4,
           height: size * 0.29,
-          gridAutoFlow: "column",
-          gap: 3,
         }}
       >
-        <Transport name="play" className="size-[15px]" />
-        <Transport name="pause" className="size-[15px]" />
+        <PlayPauseMark />
       </button>
 
       {/* The centre: the primary control, and the one you press without
@@ -265,6 +262,28 @@ export function Mp4ClickWheel({
     </div>
   );
 }
+
+/**
+ * The printed play/pause mark, as one glyph.
+ *
+ * Two icons side by side will not do it. Each transport icon is a
+ * shape inside a square box with a third of that box empty on either
+ * side, so two of them an apparent hair apart sit a long way apart on
+ * the wheel. On the real thing it is one mark: a triangle and two bars
+ * almost touching.
+ */
+const PlayPauseMark = () => (
+  <svg
+    viewBox="0 0 24 14"
+    aria-hidden
+    className="h-[11px] w-[19px]"
+    fill="currentColor"
+  >
+    <path d="M0 0.5v13L11 7z" />
+    <rect x="14.5" y="0.5" width="3.6" height="13" rx="0.6" />
+    <rect x="20.4" y="0.5" width="3.6" height="13" rx="0.6" />
+  </svg>
+);
 
 const TWO_PI = Math.PI * 2;
 
