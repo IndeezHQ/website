@@ -6,6 +6,8 @@ import { saveProfile, type SaveResult } from "./actions";
 import { ImageField } from "./image-field";
 import { ThemeFields } from "./theme-fields";
 
+import type { Font } from "@/lib/font";
+
 import { showsCapacity, showsGenres, type Identity } from "@/lib/identity";
 
 /**
@@ -24,7 +26,13 @@ const field =
   "border-line bg-surface focus:border-fg/40 text-fg mt-1.5 w-full rounded-xl border px-4 py-3 text-base outline-none";
 const label = "text-muted block text-xs tracking-wide uppercase";
 
-export function ProfileForm({ identity }: { identity: Identity }) {
+export function ProfileForm({
+  identity,
+  fonts,
+}: {
+  identity: Identity;
+  fonts: Font[];
+}) {
   const [state, action, pending] = useActionState<SaveResult | null, FormData>(
     saveProfile,
     null
@@ -150,7 +158,7 @@ export function ProfileForm({ identity }: { identity: Identity }) {
         />
       </fieldset>
 
-      <ThemeFields theme={identity.theme} />
+      <ThemeFields theme={identity.theme} fonts={fonts} />
 
       <div className="mt-2 flex items-center gap-4">
         <button

@@ -164,9 +164,12 @@ page/team RPCs (`create_page`, invite flow, `get_page_members`, member
 management) all exist. The upload path posts directly to S3 with a presigned
 URL, which works the same from a browser.
 
-**Notable work:** the app bundles its custom profile fonts as TTFs. The web has
-to serve them instead — there is a `scripts/upload-fonts.sh` and a fonts bucket,
-so the assets exist; the delivery path needs building.
+**Notable work:** fonts are served from the backend now. `get_profile_fonts()`
+is granted to anon and the `profile-fonts` bucket is public, so the site reads
+the list at request time and builds an `@font-face` from the row. Adding a face
+is a row and a file, with no deploy here. The thirteen faces this repo still
+hosts are the app-bundled ones that have no backend row; four more are all
+rights reserved and fall through to the system font.
 
 ---
 

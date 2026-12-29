@@ -14,9 +14,14 @@
  * profiles using them fall back to the system face. See
  * public/fonts/LICENCES.md, which the OFL requires to ship alongside.
  *
- * Generated from HOSTED_FONTS in src/lib/theme.ts. A test asserts the two
- * agree, because a face declared here and absent there would never load,
- * and the reverse would 404.
+ * These thirteen are the site's own files, and they are all it carries.
+ * The forty Indeez faces come from the backend and are declared at
+ * request time, because that list grows without this site shipping. See
+ * src/lib/profile-fonts.ts.
+ *
+ * Generated from BUNDLED_FONTS in src/lib/font.ts. A test asserts the
+ * two agree, because a face declared here and absent there would never
+ * load, and the reverse would 404.
  */
 
 @font-face {

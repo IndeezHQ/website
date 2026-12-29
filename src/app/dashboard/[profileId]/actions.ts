@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import { getIdentity } from "@/lib/identities";
 import { createClient } from "@/lib/supabase/server";
-import { DEFAULT_COLORS, HOSTED_FONTS } from "@/lib/theme";
+import { isFontKey } from "@/lib/font";
+import { DEFAULT_COLORS } from "@/lib/theme";
 import { PATTERN_CHOICES } from "@/lib/pattern-keys";
 
 /**
@@ -126,9 +127,10 @@ const text = (v: FormDataEntryValue | null): string | null =>
  * the app, and a key the web has never been told about must survive
  * somebody editing their bio here.
  *
- * Everything is validated against the same lists the renderer uses. A font
- * or pattern that is not on them would be stored, sync to the app, and
- * then draw nothing in either place.
+ * Patterns are validated against the same list the renderer uses: one
+ * that is not on it would be stored, sync to the app, and then draw
+ * nothing in either place. Fonts are not, because their list lives on
+ * the backend and grows without this site shipping. See below.
  */
 function readTheme(form: FormData, existing: Record<string, unknown>) {
   const font = String(form.get("font") ?? "");
@@ -147,7 +149,15 @@ function readTheme(form: FormData, existing: Record<string, unknown>) {
         DEFAULT_COLORS.background
       ),
     },
-    font: font in HOSTED_FONTS ? font : null,
+    /*
+     * Any key that looks like a key, which is deliberately not a
+     * check against the faces this build knows about. The same
+     * reasoning as the frame key below: the app and the backend add
+     * faces without the website shipping, and a profile set in one of
+     * them must survive somebody editing their bio here. Rejecting an
+     * unrecognised key would clear it in both places.
+     */
+    font: isFontKey(font) && font !== "system" ? font : null,
     // No pattern at all, rather than a pattern with no key.
     overlay: known
       ? {

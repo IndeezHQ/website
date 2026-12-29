@@ -2,16 +2,21 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { HOSTED_FONTS } from "@/lib/theme";
+import { BUNDLED_FONTS, fontFace, isFontKey } from "@/lib/font";
 
 /**
- * The three places a profile's look is described have to agree.
+ * The faces this site carries itself have to line up three ways.
  *
- * The allow-list in theme.ts decides what a profile may ask for, the CSS
- * decides what the browser can load, and public/fonts decides what the
- * server can serve. A face in one and not the others fails silently: it
- * either never loads or 404s, and either way the profile quietly looks
- * wrong rather than erroring.
+ * `BUNDLED_FONTS` decides what the picker offers and what a profile
+ * resolves to, the CSS decides what the browser can load, and
+ * public/fonts decides what the server can serve. A face in one and
+ * not the others fails silently: it either never loads or 404s, and
+ * either way the profile quietly looks wrong rather than erroring.
+ *
+ * The backend's forty are not covered here, on purpose. They are read
+ * at runtime so that adding one needs no deploy, which means there is
+ * no list in this repo for a test to compare against. What is tested
+ * instead is the rule that turns a row into a face.
  */
 
 /*
@@ -31,8 +36,8 @@ const sources = [...css.matchAll(/url\("\/fonts\/([^"]+)"\)/g)].map(
 );
 
 describe("fonts", () => {
-  it("declares exactly the faces a profile may ask for", () => {
-    expect(declared.sort()).toEqual(Object.keys(HOSTED_FONTS).sort());
+  it("declares exactly the faces this site hosts", () => {
+    expect(declared.sort()).toEqual(BUNDLED_FONTS.map((f) => f.key).sort());
   });
 
   it("ships every file it points at", () => {
@@ -63,6 +68,54 @@ describe("fonts", () => {
   it("swaps rather than blocking, which is what the app does", () => {
     const swaps = [...css.matchAll(/font-display:\s*swap/g)].length;
     expect(swaps).toBe(declared.length);
+  });
+});
+
+describe("the faces the backend serves", () => {
+  it("names the face by the key a profile stores", () => {
+    // The CSS family name IS the stored key. That is the app's rule
+    // and the reason nothing in between has to translate: a profile
+    // holds "IndeezRiot", the browser is told about IndeezRiot.
+    const rule = fontFace({
+      key: "IndeezRiot",
+      label: "Riot",
+      src: "https://example.test/IndeezRiot-v1.ttf",
+      format: "truetype",
+    });
+
+    expect(rule).toContain('font-family:"IndeezRiot"');
+    expect(rule).toContain('format("truetype")');
+    // The system face first, then the real one, as the app does.
+    expect(rule).toContain("font-display:swap");
+  });
+
+  it("writes no rule at all for a key that is not a key", () => {
+    /*
+     * The key goes inside a quoted font-family in a <style> block, so
+     * this is the boundary where a value out of the database stops
+     * being arbitrary text. A rule built from one that got through
+     * would be a stylesheet somebody else wrote.
+     */
+    expect(
+      fontFace({
+        key: 'x";}body{display:none}@font-face{font-family:"y',
+        label: "nasty",
+        src: "https://example.test/x.ttf",
+        format: "truetype",
+      })
+    ).toBe("");
+
+    expect(isFontKey("IndeezRiot")).toBe(true);
+    expect(isFontKey("has spaces")).toBe(false);
+    expect(isFontKey(null)).toBe(false);
+  });
+
+  it("reads the list rather than carrying one", () => {
+    // Hardcoding it is how this drifted last time: a face added on the
+    // backend would need a deploy here to be usable.
+    const lib = readFileSync("src/lib/profile-fonts.ts", "utf8");
+    expect(lib).toContain("get_profile_fonts");
+    expect(lib).toContain("server-only");
   });
 });
 
@@ -119,18 +172,35 @@ describe("the pattern picker", () => {
 });
 
 describe("the font picker", () => {
-  it("offers every face we serve, plus the system default", async () => {
+  it("is handed the list rather than carrying one", async () => {
     const { readFileSync } = await import("node:fs");
-    const { HOSTED_FONTS } = await import("@/lib/theme");
     const src = readFileSync(
       "src/app/dashboard/[profileId]/font-picker.tsx",
       "utf8"
     );
 
-    // Built from the same object the renderer and the CSS come from, so
-    // the picker cannot drift from what can actually load.
-    expect(src).toContain("Object.keys(HOSTED_FONTS)");
-    expect(Object.keys(HOSTED_FONTS).length).toBe(13);
+    // The backend's set is read at request time and passed in, so the
+    // picker cannot drift from what can actually load, and a face
+    // added last week is offered without this site shipping.
+    expect(src).toContain("fonts: Font[]");
+    expect(src).not.toMatch(/BUNDLED_FONTS|HOSTED_FONTS/);
+  });
+
+  it("keeps a face it has no file for, rather than clearing it", async () => {
+    // Somebody picked it in the app. Dropping it on save would clear
+    // their choice in both places.
+    const { readFileSync } = await import("node:fs");
+    const picker = readFileSync(
+      "src/app/dashboard/[profileId]/font-picker.tsx",
+      "utf8"
+    );
+    const action = readFileSync(
+      "src/app/dashboard/[profileId]/actions.ts",
+      "utf8"
+    );
+
+    expect(picker).toContain("unknown");
+    expect(action).toContain("isFontKey(font)");
   });
 
   it("does not use a native select, which cannot show a typeface", async () => {

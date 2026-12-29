@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { BUNDLED_FONTS } from "./font";
 import {
   accentWash,
   DEFAULT_COLORS,
-  HOSTED_FONTS,
   parseTheme,
   readableTextOn,
   SHAPE_STYLE,
@@ -56,15 +56,40 @@ describe("parseTheme", () => {
     });
   });
 
-  it("falls back to the system face for a font we may not host", () => {
-    // Retrohouse, BlackDahlia, Bocklin and 28DaysLater are all rights
-    // reserved. Live profiles use them; they get the default here, which
-    // is expected rather than a fault.
+  it("keeps a key it does not recognise, rather than clearing it", () => {
+    /*
+     * There used to be an allow-list here, from when the site hosted a
+     * fixed set of files. The faces come from the backend now and the
+     * list grows without this build shipping, so anything checked here
+     * would make a profile set in a face added last week render in the
+     * system font until somebody deployed.
+     *
+     * Nothing is lost. If no @font-face was declared for the key the
+     * browser cannot find it and falls to the system stack by itself,
+     * which is what "an unknown key means the system font" asks for.
+     */
+    expect(parseTheme({ font: "IndeezRiot" }).font).toBe("IndeezRiot");
+    expect(parseTheme({ font: "AddedLastWeek" }).font).toBe("AddedLastWeek");
+
+    // Including the four the licences do not let us serve. The key
+    // survives; the face simply never loads.
     for (const font of [
       "Retrohouse",
       "BlackDahlia",
       "Bocklin",
       "28DaysLater",
+    ]) {
+      expect(parseTheme({ font }).font).toBe(font);
+    }
+  });
+
+  it("refuses anything that could break out of a CSS rule", () => {
+    // The value lands inside a quoted font-family in a <style> block.
+    for (const font of [
+      'x";}body{display:none}@font-face{font-family:"y',
+      "has spaces",
+      'quote"inside',
+      "a".repeat(65),
     ]) {
       expect(parseTheme({ font }).font).toBeNull();
     }
@@ -151,22 +176,29 @@ describe("the helpers ported from the app", () => {
   });
 });
 
-describe("the fonts we actually serve", () => {
-  it("hosts only licence-cleared faces", () => {
+describe("the faces this site carries itself", () => {
+  it("hosts none the licences do not cover", () => {
+    // All rights reserved, no web embedding. Hosting one would be the
+    // kind of mistake that is invisible until somebody's lawyer writes.
     for (const banned of [
       "Retrohouse",
       "28DaysLater",
       "BlackDahlia",
       "Bocklin",
     ]) {
-      expect(HOSTED_FONTS).not.toHaveProperty(banned);
+      expect(BUNDLED_FONTS.map((f) => f.key)).not.toContain(banned);
     }
   });
 
-  it("has a file for every key, and every file is a real font", () => {
-    for (const [key, file] of Object.entries(HOSTED_FONTS)) {
-      expect(key).toMatch(/^[A-Za-z]+$/);
-      expect(file).toMatch(/\.(otf|ttf)$/);
+  it("points every one at a real font file on this site", () => {
+    for (const font of BUNDLED_FONTS) {
+      expect(font.key).toMatch(/^[A-Za-z]+$/);
+      expect(font.src).toMatch(/^\/fonts\/[A-Za-z]+\.(otf|ttf)$/);
+      // The format hint lets a browser skip a download it cannot use,
+      // so a wrong one silently drops the face.
+      expect(font.format).toBe(
+        font.src.endsWith(".otf") ? "opentype" : "truetype"
+      );
     }
   });
 });

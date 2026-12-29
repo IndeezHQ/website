@@ -11,9 +11,14 @@
  * back to the system face, an unknown pattern draws nothing. Guessing
  * would make the web show something the app does not.
  *
+ * Fonts themselves live in `font.ts` and are fetched, not listed. See
+ * `profile-fonts.ts`.
+ *
  * Client safe on purpose. The page is server rendered, but the shape and
  * the rules belong with the components that use them.
  */
+
+import { isFontKey } from "./font";
 
 export type ThemeColors = { text: string; accent: string; background: string };
 export type ThemeOverlay = {
@@ -39,30 +44,6 @@ export const DEFAULT_COLORS: ThemeColors = {
   background: "#07070A",
 };
 
-/**
- * The fonts whose licences allow web hosting. The CSS family name is the
- * key itself, which is the app's rule.
- *
- * Retrohouse, 28DaysLater, BlackDahlia and Bocklin are deliberately absent:
- * all rights reserved, no web licence. Profiles using them get the system
- * face here until that is resolved, which is expected rather than a bug.
- */
-export const HOSTED_FONTS: Record<string, string> = {
-  Gulax: "Gulax.otf",
-  LeMurmure: "LeMurmure.ttf",
-  Ouroboros: "Ouroboros.otf",
-  PicNic: "PicNic.otf",
-  Pilowlava: "Pilowlava.otf",
-  Trickster: "Trickster.ttf",
-  Bianzhidai: "Bianzhidai.otf",
-  ScratchedLetters: "ScratchedLetters.ttf",
-  BasteleurBold: "BasteleurBold.ttf",
-  BasteleurMoonlight: "BasteleurMoonlight.ttf",
-  Mess: "Mess.otf",
-  TypefessePleine: "TypefessePleine.otf",
-  TypefesseClaireObscure: "TypefesseClaireObscure.otf",
-};
-
 const SHAPES: PhotoShape[] = ["circle", "square", "portrait", "star"];
 
 /** The app's default tile, used when a profile set a pattern but no scale. */
@@ -79,9 +60,23 @@ export function parseTheme(raw: unknown): Theme {
       accent: hex(colors.accent) ?? DEFAULT_COLORS.accent,
       background: hex(colors.background) ?? DEFAULT_COLORS.background,
     },
-    // Only a font we can actually serve. An unknown key, "system", or null
-    // all mean the system face: do not force one.
-    font: typeof t.font === "string" && t.font in HOSTED_FONTS ? t.font : null,
+    /*
+     * The key, as stored, with no allow-list.
+     *
+     * There used to be one, from when the site hosted a fixed set of
+     * files. The faces come from the backend now and the list grows
+     * without a deploy, so checking against anything this build knows
+     * would mean a profile set in a face added last week renders in
+     * the system font until somebody ships.
+     *
+     * Nothing is lost by letting the key through. If no `@font-face`
+     * was declared for it the browser cannot find it and falls to the
+     * system stack by itself, which is what "unknown key means the
+     * system font" asks for. `isFontKey` is the injection boundary,
+     * not a whitelist: the value ends up inside a quoted CSS
+     * font-family.
+     */
+    font: isFontKey(t.font) && t.font !== "system" ? (t.font as string) : null,
     overlay: parseOverlay(t.overlay),
     photo: {
       shape: SHAPES.includes(photo.shape as PhotoShape)

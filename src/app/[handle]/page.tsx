@@ -9,6 +9,8 @@ import { ThemeBackground } from "./theme-background";
 import { PROFILE_TYPE_LABEL } from "@/lib/identity";
 import { getProfileCard } from "@/lib/profile-card";
 import { appScheme, site } from "@/lib/site";
+import { fontFace, fontFamily } from "@/lib/font";
+import { getProfileFont } from "@/lib/profile-fonts";
 import { accentWash, readableTextOn } from "@/lib/theme";
 
 /**
@@ -81,6 +83,12 @@ export default async function ProfilePage({ params }: Props) {
   if (!profile) notFound();
 
   const { colors, font } = profile.theme;
+  /*
+   * One face, for the one profile on this page. Declared inline rather
+   * than in the stylesheet because the backend's list is read at
+   * request time and grows without this site shipping.
+   */
+  const face = await getProfileFont(font);
   // The hero is a centred column, so what follows it has to be centred
   // too. The banner header is left aligned and so is its body.
   const centred = usesPhotoHero(profile);
@@ -92,16 +100,19 @@ export default async function ProfilePage({ params }: Props) {
    */
   return (
     <>
+      {face && <style>{fontFace(face)}</style>}
+
       <ThemeBackground theme={profile.theme} />
 
       <main
         className="mx-auto w-full max-w-2xl flex-1 px-5 pt-8 pb-16"
         style={{
           color: colors.text,
-          // The key is the family name, which is the app's rule. Unknown
-          // and unlicensed keys resolved to null upstream, so this is
-          // either a face we actually serve or nothing at all.
-          fontFamily: font ? `"${font}", var(--font-sans)` : undefined,
+          /* The key is the family name, which is the app's rule. A key
+             with no file behind it is still named here on purpose: the
+             browser cannot find it and falls through to the system
+             stack, which is what the app does too. */
+          fontFamily: fontFamily(font),
         }}
       >
         <EditLink profileId={profile.profileId} />

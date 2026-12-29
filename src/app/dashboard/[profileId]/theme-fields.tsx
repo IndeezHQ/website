@@ -7,6 +7,7 @@ import { FramePicker } from "./frame-picker";
 
 import { frame } from "@/lib/frames";
 import { PATTERN_CHOICES } from "@/lib/pattern-keys";
+import type { Font } from "@/lib/font";
 import { type Theme } from "@/lib/theme";
 
 /**
@@ -34,7 +35,7 @@ const SHAPES = [
   { key: "star", label: "Star" },
 ];
 
-export function ThemeFields({ theme }: { theme: Theme }) {
+export function ThemeFields({ theme, fonts }: { theme: Theme; fonts: Font[] }) {
   const [text, setText] = useState(theme.colors.text);
   const [accent, setAccent] = useState(theme.colors.accent);
   const [background, setBackground] = useState(theme.colors.background);
@@ -111,11 +112,11 @@ export function ThemeFields({ theme }: { theme: Theme }) {
         />
       </div>
 
-      <FontPicker value={font} onChange={setFont} />
+      <FontPicker fonts={fonts} value={font} onChange={setFont} />
       <p className="text-faint -mt-2 text-xs leading-relaxed">
-        Retrohouse, BlackDahlia, Bocklin and 28DaysLater are in the app but
-        cannot be used on the web yet: their licences do not cover it. Pick one
-        in the app and your profile shows the default here.
+        Four faces in the app cannot be served here: Retrohouse, BlackDahlia,
+        Bocklin and 28DaysLater are all rights reserved with no web licence.
+        Pick one of those in the app and your profile shows the default here.
       </p>
 
       <label className={label}>

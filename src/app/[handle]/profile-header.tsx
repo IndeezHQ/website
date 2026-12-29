@@ -1,6 +1,7 @@
 import { ProfilePhoto } from "@/components/profile-photo";
 import { RemoteImage } from "@/components/remote-image";
 import { PROFILE_TYPE_LABEL } from "@/lib/identity";
+import { fontFamily } from "@/lib/font";
 import type { ProfileCard } from "@/lib/profile-card";
 
 /**
@@ -95,7 +96,7 @@ function BannerHeader({ profile }: { profile: ProfileCard }) {
             className="mt-0.5 text-2xl leading-[1.1] font-black tracking-tight sm:text-[30px]"
             style={{
               color: colors.text,
-              fontFamily: font ? `"${font}", var(--font-sans)` : undefined,
+              fontFamily: fontFamily(font),
             }}
           >
             {profile.displayName}
@@ -136,7 +137,7 @@ function PhotoHero({ profile }: { profile: ProfileCard }) {
         className="mt-4 text-center text-2xl leading-[1.1] font-black tracking-tight sm:text-[30px]"
         style={{
           color: colors.text,
-          fontFamily: font ? `"${font}", var(--font-sans)` : undefined,
+          fontFamily: fontFamily(font),
         }}
       >
         {profile.displayName}
@@ -147,7 +148,7 @@ function PhotoHero({ profile }: { profile: ProfileCard }) {
         style={{
           color: colors.text,
           opacity: 0.7,
-          fontFamily: font ? `"${font}", var(--font-sans)` : undefined,
+          fontFamily: fontFamily(font),
         }}
       >
         @{profile.handle}

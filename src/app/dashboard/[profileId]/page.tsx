@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 
 import { ProfileForm } from "./profile-form";
 
+import { BUNDLED_FONTS, fontFaces } from "@/lib/font";
 import { getIdentity } from "@/lib/identities";
 import { canEdit, PROFILE_TYPE_LABEL } from "@/lib/identity";
+import { getRemoteFonts } from "@/lib/profile-fonts";
 
 /**
  * Edit one profile.
@@ -29,12 +31,26 @@ export default async function EditProfilePage({
   params: Promise<{ profileId: string }>;
 }) {
   const { profileId } = await params;
-  const identity = await getIdentity(profileId);
+  const [identity, remote] = await Promise.all([
+    getIdentity(profileId),
+    getRemoteFonts(),
+  ]);
 
   if (!identity || !canEdit(identity)) notFound();
 
+  /*
+   * The backend's faces, declared here rather than in the stylesheet,
+   * because the stylesheet is static and this list is not. Only the
+   * editor needs them all: it is the one page that shows every face at
+   * once, and it is behind a login.
+   *
+   * The thirteen the site hosts itself are already in
+   * profile-fonts.css, loaded by the root layout.
+   */
   return (
     <section>
+      <style>{fontFaces(remote)}</style>
+
       <Link
         href="/dashboard"
         className="text-faint hover:text-fg text-xs transition-colors"
@@ -51,7 +67,7 @@ export default async function EditProfilePage({
           .join(" · ")}
       </p>
 
-      <ProfileForm identity={identity} />
+      <ProfileForm identity={identity} fonts={[...remote, ...BUNDLED_FONTS]} />
     </section>
   );
 }
