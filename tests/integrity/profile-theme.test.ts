@@ -46,6 +46,34 @@ describe("fonts", () => {
     }
   });
 
+  it("carries every face the app has, so neither side has an odd one", () => {
+    /*
+     * The whole bundled set, not a subset. A profile set in the app
+     * renders the same here; a face only one side has would show as
+     * the system font on the other, which reads as a bug rather than
+     * a missing file.
+     *
+     * Twenty two is the app's count. If it changes, the five minutes
+     * is in copying the files and adding the rows, and this is the
+     * line that says so.
+     */
+    expect(BUNDLED_FONTS).toHaveLength(22);
+  });
+
+  it("names every face the way the app names it", () => {
+    // The key is stored; the label is only ever read. A picker that
+    // says TypefesseClaireObscure and an app that says Typefesse
+    // Claire-Obscure are the same face described twice.
+    const byKey = Object.fromEntries(
+      BUNDLED_FONTS.map((f) => [f.key, f.label])
+    );
+
+    expect(byKey.TypefesseClaireObscure).toBe("Typefesse Claire-Obscure");
+    expect(byKey.ShoCardCapsNF).toBe("ShoCard Caps NF");
+    expect(byKey["28DaysLater"]).toBe("28 Days Later");
+    expect(byKey.Bocklin).toBe("Böcklin");
+  });
+
   it("serves the four that were held back, now they are cleared", () => {
     /*
      * These were refused until 29 December 2026, by product decision

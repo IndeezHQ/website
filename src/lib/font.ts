@@ -84,31 +84,42 @@ export function fontFamily(key: string | null): string | undefined {
  * public/fonts/LICENCES.md, which the OFL requires to ship alongside
  * the cleared ones.
  *
+ * Labels are the app's, so the same face is called the same thing in
+ * both places: "Typefesse Claire-Obscure" rather than the run-on key.
+ * The key is what is stored; the label is only ever read.
+ *
  * Unlike the backend set, this list is static because the files are
  * static. A test asserts it matches what is in public/fonts and what
  * the stylesheet declares.
  */
-export const BUNDLED_FONTS: Font[] = [
-  ["Gulax", "otf"],
-  ["LeMurmure", "ttf"],
-  ["Ouroboros", "otf"],
-  ["PicNic", "otf"],
-  ["Pilowlava", "otf"],
-  ["Trickster", "ttf"],
-  ["Bianzhidai", "otf"],
-  ["ScratchedLetters", "ttf"],
-  ["BasteleurBold", "ttf"],
-  ["BasteleurMoonlight", "ttf"],
-  ["Mess", "otf"],
-  ["TypefessePleine", "otf"],
-  ["TypefesseClaireObscure", "otf"],
-  ["Retrohouse", "ttf"],
-  ["28DaysLater", "ttf"],
-  ["BlackDahlia", "ttf"],
-  ["Bocklin", "ttf"],
-].map(([key, ext]) => ({
+export const BUNDLED_FONTS: Font[] = (
+  [
+    ["Gulax", "otf", "Gulax"],
+    ["LeMurmure", "ttf", "Le Murmure"],
+    ["Ouroboros", "otf", "Ouroboros"],
+    ["PicNic", "otf", "PicNic"],
+    ["Pilowlava", "otf", "Pilowlava"],
+    ["Trickster", "ttf", "Trickster"],
+    ["Bianzhidai", "otf", "Bianzhidai"],
+    ["ScratchedLetters", "ttf", "Scratched Letters"],
+    ["BasteleurBold", "ttf", "Basteleur Bold"],
+    ["BasteleurMoonlight", "ttf", "Basteleur Moonlight"],
+    ["Mess", "otf", "Mess"],
+    ["TypefessePleine", "otf", "Typefesse Pleine"],
+    ["TypefesseClaireObscure", "otf", "Typefesse Claire-Obscure"],
+    ["AnotherTypewriter", "ttf", "Another Typewriter"],
+    ["DieNasty", "ttf", "Die Nasty"],
+    ["MetalLord", "ttf", "Metal Lord"],
+    ["Ormont", "ttf", "Ormont"],
+    ["ShoCardCapsNF", "ttf", "ShoCard Caps NF"],
+    ["Retrohouse", "ttf", "Retrohouse"],
+    ["28DaysLater", "ttf", "28 Days Later"],
+    ["BlackDahlia", "ttf", "Black Dahlia"],
+    ["Bocklin", "ttf", "Böcklin"],
+  ] as const
+).map(([key, ext, label]) => ({
   key,
-  label: key,
+  label,
   src: `/fonts/${key}.${ext}`,
-  format: ext === "otf" ? "opentype" : "truetype",
+  format: ext === "otf" ? ("opentype" as const) : ("truetype" as const),
 }));

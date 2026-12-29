@@ -1,9 +1,14 @@
 # Bundled font licences
 
-Attribution for every display font shipped in `assets/fonts`. The SIL Open Font
-License requires its copyright notice and licence to travel with the font,
-including when the font is embedded in an application, so this file is a licence
-obligation and not merely documentation — it must ship with the app.
+Attribution for every display font served from `public/fonts`. The SIL Open
+Font License requires its copyright notice and licence to travel with the font,
+including when the font is embedded in an application or served from a page, so
+this file is a licence obligation and not merely documentation: it ships here
+beside the files it covers.
+
+This is the app's record, carried across unchanged apart from this note. The
+site now serves the same twenty two faces the app bundles, so the two lists
+match and an entry here is a face somebody can actually be looking at.
 
 Each entry records what the font file itself declares in its OpenType `name`
 table (ID 0 copyright, ID 13 licence description, ID 14 licence URL).

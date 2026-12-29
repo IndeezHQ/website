@@ -6,8 +6,8 @@
  *
  * `font-display: swap` matches the app: the system face shows first and
  * the display face replaces it, rather than holding the text back. All
- * seventeen are declared and none is fetched until something asks for
- * it, so a profile costs one file, not 2MB.
+ * twenty two are declared and none is fetched until something asks for
+ * it, so a profile costs one file rather than the lot.
  *
  * See public/fonts/LICENCES.md, which the OFL requires to ship
  * alongside the cleared faces. The last four were held back until
@@ -98,6 +98,36 @@
 @font-face {
   font-family: "TypefesseClaireObscure";
   src: url("/fonts/TypefesseClaireObscure.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "AnotherTypewriter";
+  src: url("/fonts/AnotherTypewriter.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DieNasty";
+  src: url("/fonts/DieNasty.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MetalLord";
+  src: url("/fonts/MetalLord.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ormont";
+  src: url("/fonts/Ormont.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ShoCardCapsNF";
+  src: url("/fonts/ShoCardCapsNF.ttf") format("truetype");
   font-display: swap;
 }
 
